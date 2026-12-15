@@ -1,5 +1,6 @@
 import type {
   ClientType,
+  CommissionRate,
   CustomerInput,
   FacingDirection,
   FollowupChannel,
@@ -82,6 +83,8 @@ export const FACING_DIRECTIONS: Exclude<FacingDirection, ''>[] = [
   'north',
 ];
 export const ALLOWED_FACING_DIRECTIONS: FacingDirection[] = ['', ...FACING_DIRECTIONS];
+export const COMMISSION_RATES: Exclude<CommissionRate, ''>[] = ['1%', '2%', '3%', '4%', '5%'];
+export const ALLOWED_COMMISSION_RATES: CommissionRate[] = ['', ...COMMISSION_RATES];
 export const LEAD_SOURCES: LeadSource[] = [
   'facebook',
   'phone',
@@ -165,6 +168,9 @@ export function sanitizePropertyInput(input: PropertyInput): PropertyInput {
     facing: ALLOWED_FACING_DIRECTIONS.includes(input.facing) ? input.facing : '',
     listingMode: LISTING_MODES.includes(input.listingMode) ? input.listingMode : 'sale',
     priceLakhs: clampNumber(input.priceLakhs, 0, FIELD_LIMITS.BUDGET_MAX),
+    commissionRate: ALLOWED_COMMISSION_RATES.includes(input.commissionRate)
+      ? input.commissionRate
+      : '',
     township: clampString(input.township, FIELD_LIMITS.TOWNSHIP_MAX),
     ward: clampString(input.ward ?? '', FIELD_LIMITS.WARD_MAX),
     areaSize: clampString(input.areaSize, FIELD_LIMITS.AREA_SIZE_MAX),

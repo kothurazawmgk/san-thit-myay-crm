@@ -30,6 +30,8 @@ export type LandType =
 
 export type FacingDirection = '' | 'east' | 'west' | 'south' | 'north';
 
+export type CommissionRate = '' | '1%' | '2%' | '3%' | '4%' | '5%';
+
 export type LeadSource =
   | 'facebook'
   | 'phone'
@@ -90,6 +92,7 @@ export interface Property {
   facing: FacingDirection;
   listingMode: ListingMode;
   priceLakhs: number;
+  commissionRate: CommissionRate;
   township: string;
   ward: string;
   areaSize: string;

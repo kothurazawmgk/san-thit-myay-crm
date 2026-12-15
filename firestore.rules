@@ -148,7 +148,7 @@ service cloud.firestore {
         'createdAt', 'updatedAt'
       ]) && data.keys().hasOnly([
         'ownerId', 'title', 'propertyCode', 'propertyType', 'landType', 'facing', 'listingMode', 'priceLakhs',
-        'township', 'ward', 'areaSize', 'squareFeet', 'pricePerSqft', 'bedrooms', 'sellerName', 'sellerPhone',
+        'commissionRate', 'township', 'ward', 'areaSize', 'squareFeet', 'pricePerSqft', 'bedrooms', 'sellerName', 'sellerPhone',
         'status', 'description', 'recordedBy', 'recordedByMemberId', 'latitude', 'longitude', 'mapAddress', 'photoCount',
         'createdAt', 'updatedAt'
       ])
@@ -161,6 +161,7 @@ service cloud.firestore {
       && (!('facing' in data) || (data.facing is string && data.facing in ['', 'east', 'west', 'south', 'north']))
       && data.listingMode in ['sale', 'rent']
       && (data.priceLakhs is int || data.priceLakhs is float) && data.priceLakhs >= 0 && data.priceLakhs <= 10000000
+      && (!('commissionRate' in data) || (data.commissionRate is string && data.commissionRate in ['', '1%', '2%', '3%', '4%', '5%']))
       && data.township is string && data.township.size() >= 1 && data.township.size() <= 80
       && (!('ward' in data) || (data.ward is string && data.ward.size() <= 80))
       && data.areaSize is string && data.areaSize.size() <= 60
@@ -375,7 +376,7 @@ service cloud.firestore {
           (
             incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'propertyCode', 'propertyType', 'landType', 'facing', 'listingMode', 'priceLakhs',
-              'township', 'ward', 'areaSize', 'squareFeet', 'pricePerSqft', 'bedrooms', 'sellerName', 'sellerPhone',
+              'commissionRate', 'township', 'ward', 'areaSize', 'squareFeet', 'pricePerSqft', 'bedrooms', 'sellerName', 'sellerPhone',
               'status', 'description', 'recordedBy', 'recordedByMemberId', 'latitude', 'longitude', 'mapAddress', 'photoCount', 'updatedAt'
             ])
             && 'propertyCode' in incoming()

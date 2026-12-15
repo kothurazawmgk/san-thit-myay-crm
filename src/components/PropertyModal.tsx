@@ -12,6 +12,7 @@ import {
 } from '../lib/i18n';
 import type { StoredPropertyPhoto } from '../lib/photoStore';
 import {
+  COMMISSION_RATES,
   FACING_DIRECTIONS,
   FIELD_LIMITS,
   LAND_TYPES,
@@ -46,6 +47,7 @@ function emptyPropertyForm(): PropertyInput {
     facing: '',
     listingMode: 'sale',
     priceLakhs: 0,
+    commissionRate: '',
     township: '',
     ward: '',
     areaSize: '',
@@ -110,6 +112,7 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
         facing: initialProperty.facing ?? '',
         listingMode: initialProperty.listingMode,
         priceLakhs: initialProperty.priceLakhs,
+        commissionRate: initialProperty.commissionRate ?? '',
         township: initialProperty.township,
         ward: initialProperty.ward ?? '',
         areaSize: initialProperty.areaSize,
@@ -338,7 +341,30 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
               </select>
             </div>
 
-            <div className="space-y-1 sm:col-span-2">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                {t.fieldCommission}
+              </label>
+              <select
+                value={form.commissionRate}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    commissionRate: e.target.value as PropertyInput['commissionRate'],
+                  }))
+                }
+                className="w-full min-h-[44px] px-3 py-2 text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-500"
+              >
+                <option value="">{t.commissionNone}</option>
+                {COMMISSION_RATES.map((rate) => (
+                  <option key={rate} value={rate}>
+                    {rate}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
               <label className="text-xs font-medium text-slate-700 dark:text-slate-200">
                 {t.fieldStatus}
               </label>

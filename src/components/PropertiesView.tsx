@@ -178,6 +178,7 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
         recordedByDisplay.includes(q) ||
         p.squareFeet.toLowerCase().includes(q) ||
         p.pricePerSqft.toLowerCase().includes(q) ||
+        p.commissionRate.toLowerCase().includes(q) ||
         landLabelMy.includes(q) ||
         landLabelEn.includes(q) ||
         facingLabelMy.includes(q) ||
@@ -383,6 +384,12 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
                             ? prop.pricePerSqft
                             : `${prop.pricePerSqft} / sqft`}
                           )
+                        </span>
+                      )}
+                      {prop.commissionRate && (
+                        <span className="text-xs font-medium text-amber-700 dark:text-amber-400 tabular-nums">
+                          · {t.fieldCommission}:{' '}
+                          <span className="font-mono font-semibold">{prop.commissionRate}</span>
                         </span>
                       )}
                     </div>
