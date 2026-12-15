@@ -1,0 +1,6 @@
+{
+  "name": "SanThiMyay Real Estate CRM",
+  "description": "Offline-first real estate CRM for customer follow-ups, lead tracking, property listings, and automatic cloud sync.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

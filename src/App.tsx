@@ -1,0 +1,637 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Building2,
+  CalendarClock,
+  Check,
+  Cloud,
+  CloudOff,
+  Info,
+  Languages,
+  LayoutDashboard,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  Users,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import { AboutView } from './components/AboutView';
+import { CustomerModal } from './components/CustomerModal';
+import { CustomersView } from './components/CustomersView';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { FollowupModal } from './components/FollowupModal';
+import { FollowupsView } from './components/FollowupsView';
+import { OverviewView } from './components/OverviewView';
+import { PropertiesView } from './components/PropertiesView';
+import { PropertyModal } from './components/PropertyModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { SyncCenterView } from './components/SyncCenterView';
+import { TeamAdminView } from './components/TeamAdminView';
+import { useCrmStore } from './hooks/useCrmStore';
+import { COPY } from './lib/i18n';
+import { getTodayISO } from './lib/validation';
+import type { ActiveTab, Customer, Language, Property } from './types/crm';
+
+function CrmWorkspace() {
+  const store = useCrmStore();
+  const [lang, setLang] = useState<Language>(() => {
+    try {
+      return localStorage.getItem('santhitmyay_lang') === 'en' ? 'en' : 'my';
+    } catch {
+      return 'my';
+    }
+  });
+  const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
+
+  // Modal states
+  const [customerModalOpen, setCustomerModalOpen] = useState(false);
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+
+  const [propertyModalOpen, setPropertyModalOpen] = useState(false);
+  const [editingProperty, setEditingProperty] = useState<Property | null>(null);
+
+  const [followupModalOpen, setFollowupModalOpen] = useState(false);
+  const [followupDefaultCustomerId, setFollowupDefaultCustomerId] = useState<string | undefined>(
+    undefined
+  );
+
+  // Inline brand rename state in header
+  const [isEditingBrand, setIsEditingBrand] = useState(false);
+  const [brandDraft, setBrandDraft] = useState('');
+
+  // Google Maps Platform quota-exceeded banner state (Case A demo key Tier-2)
+  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const onQuotaExceeded = () => setMapsQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+  }, []);
+
+  const t = COPY[lang];
+  const displayBrand = store.brandName || t.brand;
+  const today = getTodayISO();
+
+  const startEditingBrand = () => {
+    setBrandDraft(displayBrand);
+    setIsEditingBrand(true);
+  };
+
+  const commitBrandEdit = async () => {
+    await store.saveBrandName(brandDraft, lang);
+    setIsEditingBrand(false);
+  };
+
+  const dueFollowupCount = useMemo(
+    () =>
+      store.followups.filter((f) => f.status === 'pending' && f.dueDate <= today).length,
+    [store.followups, today]
+  );
+
+  const toggleLanguage = () => {
+    const next: Language = lang === 'my' ? 'en' : 'my';
+    setLang(next);
+    try {
+      localStorage.setItem('santhitmyay_lang', next);
+    } catch {
+      // ignore
+    }
+  };
+
+  const navItems: Array<{
+    key: ActiveTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badgeCount?: number;
+  }> = [
+    { key: 'overview', label: t.navOverview, icon: LayoutDashboard },
+    { key: 'customers', label: t.navCustomers, icon: Users },
+    {
+      key: 'followups',
+      label: t.navFollowups,
+      icon: CalendarClock,
+      badgeCount: dueFollowupCount > 0 ? dueFollowupCount : undefined,
+    },
+    { key: 'properties', label: t.navProperties, icon: Building2 },
+    { key: 'team', label: t.navTeam, icon: ShieldCheck },
+    {
+      key: 'sync',
+      label: t.navSync,
+      icon: store.isEffectivelyOnline && store.isCloudMode ? Cloud : CloudOff,
+      badgeCount:
+        store.pendingCloudWrites > 0
+          ? store.pendingCloudWrites
+          : store.isCloudMode && store.localDraftCount > 0
+          ? store.localDraftCount
+          : undefined,
+    },
+    { key: 'about', label: t.navAbout, icon: Info },
+  ];
+
+  const mobileNavItems = navItems.filter((item) => item.key !== 'about' && item.key !== 'team');
+  const activeTitle = navItems.find((n) => n.key === activeTab)?.label ?? t.navOverview;
+
+  const openAddCustomer = () => {
+    setEditingCustomer(null);
+    setCustomerModalOpen(true);
+  };
+
+  const openEditCustomer = (c: Customer) => {
+    setEditingCustomer(c);
+    setCustomerModalOpen(true);
+  };
+
+  const openAddProperty = () => {
+    setEditingProperty(null);
+    setPropertyModalOpen(true);
+  };
+
+  const openEditProperty = (p: Property) => {
+    setEditingProperty(p);
+    setPropertyModalOpen(true);
+  };
+
+  const openAddFollowup = (customerId?: string) => {
+    setFollowupDefaultCustomerId(customerId);
+    setFollowupModalOpen(true);
+  };
+
+  const handlePrimaryAction = () => {
+    if (activeTab === 'properties') {
+      openAddProperty();
+    } else if (activeTab === 'followups' && store.customers.length > 0) {
+      openAddFollowup();
+    } else {
+      openAddCustomer();
+    }
+  };
+
+  const primaryActionLabel =
+    activeTab === 'properties'
+      ? t.addProperty
+      : activeTab === 'followups' && store.customers.length > 0
+      ? t.addFollowup
+      : t.addCustomer;
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
+      {/* Desktop Sidebar Navigation (248px) */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:shrink-0 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
+        <div className="px-5 h-16 flex items-center justify-between gap-2 border-b border-slate-100">
+          <span className="text-lg font-bold tracking-tight text-slate-900 font-display truncate">
+            {displayBrand}
+          </span>
+        </div>
+
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Main Navigation">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActiveTab(item.key)}
+                className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {item.badgeCount !== undefined && (
+                  <span
+                    className={`text-xs font-mono tabular-nums ${
+                      active ? 'text-emerald-300' : 'text-rose-700 font-semibold'
+                    }`}
+                  >
+                    {item.badgeCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Sidebar Footer: Real Sync Summary + Language Switch + PWA Install */}
+        <div className="p-4 border-t border-slate-100 space-y-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab('sync')}
+            className="w-full text-left px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold">
+              {!store.isEffectivelyOnline ? (
+                <>
+                  <WifiOff className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                  <span className="text-amber-700 truncate">
+                    {!store.browserOnline ? t.offlineStatus : t.simulatedOfflineStatus}
+                  </span>
+                </>
+              ) : store.isCloudMode ? (
+                <>
+                  <Cloud className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <span className="text-emerald-700 truncate">
+                    {store.pendingCloudWrites > 0
+                      ? `${t.syncPending} (${store.pendingCloudWrites})`
+                      : t.syncSynced}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <CloudOff className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <span className="text-slate-600 truncate">{t.syncOfflineLocal}</span>
+                </>
+              )}
+            </div>
+            <p className="mt-1 text-[11px] text-slate-500 truncate">
+              {store.user
+                ? `${store.isAdmin ? 'Admin · ' : ''}${store.user.email}`
+                : t.signInGoogle}
+            </p>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              className="flex-1 min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Languages className="w-3.5 h-3.5" />
+              <span>{lang === 'my' ? 'English' : 'မြန်မာ'}</span>
+            </button>
+          </div>
+
+          <PWAInstallButton lang={lang} compact />
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 lg:pl-[248px] flex flex-col min-h-screen">
+        {/* Top Bar (Compact 56px mobile / 64px desktop) */}
+        <header className="sticky top-0 z-20 h-14 lg:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            {isEditingBrand ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void commitBrandEdit();
+                }}
+                className="flex items-center gap-1.5 min-w-0 max-w-sm w-full"
+              >
+                <input
+                  type="text"
+                  autoFocus
+                  maxLength={120}
+                  value={brandDraft}
+                  onChange={(e) => setBrandDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setIsEditingBrand(false);
+                  }}
+                  placeholder={lang === 'my' ? 'လုပ်ငန်းအမည် ထည့်ပါ...' : 'Enter workspace name...'}
+                  className="min-w-0 flex-1 h-9 px-3 text-sm font-semibold text-slate-900 bg-slate-50 border border-emerald-600 rounded-lg focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 transition-colors shrink-0 cursor-pointer"
+                  aria-label={t.save}
+                >
+                  <Check className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsEditingBrand(false)}
+                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors shrink-0 cursor-pointer"
+                  aria-label={t.cancel}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </form>
+            ) : (
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={startEditingBrand}
+                  className="group inline-flex items-center gap-1.5 min-w-0 rounded-lg py-1 px-1.5 -ml-1.5 hover:bg-slate-100 transition-colors cursor-pointer"
+                  title={lang === 'my' ? 'နာမည်ပြောင်းရန် နှိပ်ပါ' : 'Click to rename'}
+                >
+                  <span className="text-base lg:text-lg font-bold tracking-tight text-slate-900 font-display truncate">
+                    {displayBrand}
+                  </span>
+                  <Pencil className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-700 shrink-0 transition-colors" />
+                </button>
+                <span className="hidden lg:inline text-slate-300 shrink-0" aria-hidden="true">
+                  /
+                </span>
+                <h1 className="hidden lg:block text-sm font-medium text-slate-500 truncate">
+                  {activeTitle}
+                </h1>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab('team')}
+              className={`lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+                activeTab === 'team'
+                  ? 'border-emerald-700 bg-emerald-50 text-emerald-700'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+              aria-label={t.navTeam}
+              title={t.navTeam}
+            >
+              <ShieldCheck className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('about')}
+              className={`lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+                activeTab === 'about'
+                  ? 'border-emerald-700 bg-emerald-50 text-emerald-700'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+              aria-label={t.navAbout}
+              title={t.navAbout}
+            >
+              <Info className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              className="lg:hidden min-h-[40px] px-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 whitespace-nowrap cursor-pointer"
+            >
+              {lang === 'my' ? 'EN' : 'မြန်မာ'}
+            </button>
+            <button
+              type="button"
+              onClick={handlePrimaryAction}
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs sm:text-sm font-medium hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>{primaryActionLabel}</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Google Maps Platform Quota Notice (shown only on quota error) */}
+        {mapsQuotaExceeded && (
+          <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+            <span>
+              Google Maps Platform quota reached. If you are the app owner, visit{' '}
+              <a
+                href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-semibold text-amber-950 hover:text-amber-800"
+              >
+                maps developer site
+              </a>{' '}
+              for instructions to update your account.
+            </span>
+          </div>
+        )}
+
+        {/* Real Offline Connectivity Notice (Non-intrusive inline strip, shown ONLY when offline) */}
+        {!store.isEffectivelyOnline && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5 text-xs text-amber-900">
+              <WifiOff className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>
+                <strong>{t.offlineBannerTitle}</strong> — {t.offlineBannerBody}
+              </span>
+            </div>
+            {store.simulatedOffline && (
+              <button
+                type="button"
+                onClick={() => void store.toggleOfflineSimulation()}
+                className="text-xs font-semibold text-amber-900 underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {lang === 'my' ? 'အွန်လိုင်းပြန်ဖွင့်ရန်' : 'Go Online'}
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Active Viewport Content */}
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10 max-w-7xl w-full mx-auto">
+          {activeTab === 'overview' && (
+            <OverviewView
+              lang={lang}
+              customers={store.customers}
+              properties={store.properties}
+              followups={store.followups}
+              loading={store.loadingCloud}
+              onNavigate={setActiveTab}
+              onAddCustomer={openAddCustomer}
+              onAddFollowup={openAddFollowup}
+              onSelectCustomer={(c) => {
+                setSelectedCustomerId(c.id);
+                setActiveTab('customers');
+              }}
+              onCompleteFollowup={(id, note) => store.completeFollowup(id, 'completed', note)}
+              onLoadSampleData={store.loadSampleData}
+            />
+          )}
+
+          {activeTab === 'customers' && (
+            <CustomersView
+              lang={lang}
+              customers={store.customers}
+              properties={store.properties}
+              followups={store.followups}
+              loading={store.loadingCloud}
+              selectedCustomerId={selectedCustomerId}
+              onSelectCustomer={(c) => setSelectedCustomerId(c ? c.id : null)}
+              onAddCustomer={openAddCustomer}
+              onEditCustomer={openEditCustomer}
+              onDeleteCustomer={store.deleteCustomer}
+              onChangeStage={(id, stage) => store.updateCustomerStage(id, stage)}
+              onScheduleFollowup={(customerId) => openAddFollowup(customerId)}
+            />
+          )}
+
+          {activeTab === 'followups' && (
+            <FollowupsView
+              lang={lang}
+              followups={store.followups}
+              customers={store.customers}
+              properties={store.properties}
+              loading={store.loadingCloud}
+              onAddFollowup={() => openAddFollowup()}
+              onSelectCustomer={(c) => {
+                setSelectedCustomerId(c.id);
+                setActiveTab('customers');
+              }}
+              onCompleteFollowup={(id, note) => store.completeFollowup(id, 'completed', note)}
+              onCancelFollowup={(id, note) => store.completeFollowup(id, 'cancelled', note)}
+              onRescheduleFollowup={store.rescheduleFollowup}
+              onDeleteFollowup={store.deleteFollowup}
+            />
+          )}
+
+          {activeTab === 'properties' && (
+            <PropertiesView
+              lang={lang}
+              properties={store.properties}
+              customers={store.customers}
+              propertyPhotosMap={store.propertyPhotosMap}
+              isOnline={store.isEffectivelyOnline}
+              isAdmin={store.isAdmin}
+              loading={store.loadingCloud}
+              onAddProperty={openAddProperty}
+              onEditProperty={openEditProperty}
+              onUpdateStatus={store.updatePropertyStatus}
+              onPinPropertyLocation={store.updatePropertyLocation}
+              onDeleteProperty={store.deleteProperty}
+            />
+          )}
+
+          {activeTab === 'team' && (
+            <TeamAdminView
+              lang={lang}
+              user={store.user}
+              isAdmin={store.isAdmin}
+              isSuperAdmin={store.isSuperAdmin}
+              adminViewScope={store.adminViewScope}
+              onChangeScope={store.setAdminViewScope}
+              teamMembers={store.teamMembers}
+              admins={store.admins}
+              agentProfiles={store.agentProfiles}
+              customers={store.customers}
+              properties={store.properties}
+              followups={store.followups}
+              onSignIn={store.handleSignIn}
+              onCreateMember={store.createTeamMember}
+              onUpdateMember={store.updateTeamMember}
+              onToggleMember={store.toggleTeamMemberStatus}
+              onDeleteMember={store.deleteTeamMember}
+              onGrantAdmin={store.grantAdminAccess}
+              onRevokeAdmin={store.revokeAdminAccess}
+            />
+          )}
+
+          {activeTab === 'sync' && (
+            <SyncCenterView
+              lang={lang}
+              user={store.user}
+              authError={store.authError}
+              browserOnline={store.browserOnline}
+              simulatedOffline={store.simulatedOffline}
+              isEffectivelyOnline={store.isEffectivelyOnline}
+              pendingCloudWrites={store.pendingCloudWrites}
+              localDraftCount={store.localDraftCount}
+              isSyncingLocal={store.isSyncingLocal}
+              lastSyncedAt={store.lastSyncedAt}
+              customers={store.customers}
+              properties={store.properties}
+              followups={store.followups}
+              onSignIn={store.handleSignIn}
+              onSignOut={store.handleSignOut}
+              onSyncLocalToCloud={store.syncLocalToCloud}
+              onToggleOfflineSimulation={store.toggleOfflineSimulation}
+              onLoadSampleData={store.loadSampleData}
+            />
+          )}
+
+          {activeTab === 'about' && <AboutView lang={lang} brandName={displayBrand} />}
+        </main>
+      </div>
+
+      {/* Mobile Fixed Bottom Thumb-Zone Navigation (56px height) */}
+      <nav
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe"
+        aria-label="Mobile Navigation"
+      >
+        <div className="grid grid-cols-5 h-14">
+          {mobileNavItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActiveTab(item.key)}
+                className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] px-1 transition-colors cursor-pointer ${
+                  active ? 'text-emerald-700' : 'text-slate-500'
+                }`}
+              >
+                <div className="relative">
+                  <Icon className="w-5 h-5" />
+                  {item.badgeCount !== undefined && (
+                    <span className="absolute -top-1.5 -right-2.5 text-[10px] font-mono font-bold text-rose-700">
+                      {item.badgeCount}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10px] font-medium truncate max-w-full">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Modals */}
+      <CustomerModal
+        open={customerModalOpen}
+        lang={lang}
+        initialCustomer={editingCustomer}
+        onClose={() => setCustomerModalOpen(false)}
+        onSubmit={async (data) => {
+          if (editingCustomer) {
+            await store.updateCustomer(editingCustomer.id, data);
+          } else {
+            await store.createCustomer(data);
+          }
+        }}
+      />
+
+      <PropertyModal
+        open={propertyModalOpen}
+        lang={lang}
+        isOnline={store.isEffectivelyOnline}
+        initialProperty={editingProperty}
+        initialPhotos={editingProperty ? (store.propertyPhotosMap[editingProperty.id] ?? []) : []}
+        onClose={() => setPropertyModalOpen(false)}
+        onSubmit={async (data, photos) => {
+          if (editingProperty) {
+            await store.updateProperty(editingProperty.id, data);
+            await store.savePhotosForProperty(editingProperty.id, photos);
+          } else {
+            const created = await store.createProperty(data);
+            if (photos.length > 0) {
+              await store.savePhotosForProperty(created.id, photos);
+            }
+          }
+        }}
+      />
+
+      <FollowupModal
+        open={followupModalOpen}
+        lang={lang}
+        customers={store.customers}
+        properties={store.properties}
+        defaultCustomerId={followupDefaultCustomerId}
+        onClose={() => setFollowupModalOpen(false)}
+        onSubmit={async (data) => {
+          await store.createFollowup(data);
+        }}
+      />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <CrmWorkspace />
+    </ErrorBoundary>
+  );
+}

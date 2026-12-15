@@ -1,0 +1,443 @@
+{
+  "entities": {
+    "AgentProfile": {
+      "title": "AgentProfile",
+      "description": "Private profile and workspace settings for a real estate agent.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "agencyName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "language": {
+          "type": "string",
+          "enum": ["my", "en"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "agencyName", "phone", "language", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Real estate customer or lead record with budget, location preference, and follow-up stage.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "secondaryContact": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "clientType": {
+          "type": "string",
+          "enum": ["buyer", "tenant", "owner", "investor"]
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["new", "contacted", "site_visit", "negotiation", "closed_won", "lost"]
+        },
+        "budgetLakhs": {
+          "type": "number"
+        },
+        "preferredTownship": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "ward": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "propertyInterest": {
+          "type": "string",
+          "enum": ["condo", "villa", "land", "apartment", "commercial"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["facebook", "phone", "referral", "walk_in", "website"]
+        },
+        "nextFollowupDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "phone",
+        "secondaryContact",
+        "clientType",
+        "stage",
+        "budgetLakhs",
+        "preferredTownship",
+        "propertyInterest",
+        "source",
+        "nextFollowupDate",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Property": {
+      "title": "Property",
+      "description": "Real estate listing collected by the agent including pricing, township, and owner contact.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "propertyType": {
+          "type": "string",
+          "enum": ["condo", "villa", "land", "apartment", "commercial"]
+        },
+        "listingMode": {
+          "type": "string",
+          "enum": ["sale", "rent"]
+        },
+        "priceLakhs": {
+          "type": "number"
+        },
+        "township": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "areaSize": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "bedrooms": {
+          "type": "number"
+        },
+        "sellerName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "sellerPhone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "reserved", "sold"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "mapAddress": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "photoCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "propertyType",
+        "listingMode",
+        "priceLakhs",
+        "township",
+        "areaSize",
+        "bedrooms",
+        "sellerName",
+        "sellerPhone",
+        "status",
+        "description",
+        "latitude",
+        "longitude",
+        "mapAddress",
+        "photoCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Followup": {
+      "title": "Followup",
+      "description": "Scheduled follow-up task or interaction log linked to a specific customer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "propertyId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["call", "site_visit", "viber", "meeting"]
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "completed", "cancelled"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "outcomeNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 800
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "customerId",
+        "customerName",
+        "propertyId",
+        "channel",
+        "dueDate",
+        "status",
+        "summary",
+        "outcomeNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted Firestore lookup record granting Admin role to a specific Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "email", "displayName", "addedBy", "createdAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Real estate agency team directory record managed by Admins for tracking staff roles and contacts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "agent"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "linkedUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "phone",
+        "email",
+        "role",
+        "status",
+        "linkedUid",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/AgentProfile" },
+      "description": "Private agent profile and workspace preferences keyed by Firebase Auth UID (readable by owner or Admin)."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin role allowlist keyed by Firebase Auth UID; writable only by Admins."
+    },
+    "/team_members/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Agency staff and agent roster managed exclusively by Admins."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer and lead records scoped to their owning agent, with full oversight for Admins."
+    },
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/Property" },
+      "description": "Property inventory scoped to their owning agent, with full oversight for Admins."
+    },
+    "/followups/{followupId}": {
+      "schema": { "$ref": "#/entities/Followup" },
+      "description": "Follow-up tasks linked to an existing customer owned by the agent or managed by an Admin."
+    }
+  }
+}

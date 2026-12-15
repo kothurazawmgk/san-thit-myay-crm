@@ -1,0 +1,529 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Building2,
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  LayoutGrid,
+  Lock,
+  Map as MapIcon,
+  MapPin,
+  Navigation,
+  Pencil,
+  Phone,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  COPY,
+  formatLakhs,
+  LISTING_MODE_LABELS,
+  PROPERTY_STATUS_LABELS,
+  PROPERTY_TYPE_LABELS,
+} from '../lib/i18n';
+import type { StoredPropertyPhoto } from '../lib/photoStore';
+import { PROPERTY_STATUSES } from '../lib/validation';
+import type {
+  Customer,
+  Language,
+  Property,
+  PropertyCategory,
+  PropertyStatus,
+} from '../types/crm';
+import { hasCoordinates, PropertyMapView } from './PropertyMapView';
+
+interface PropertiesViewProps {
+  lang: Language;
+  properties: Property[];
+  customers: Customer[];
+  propertyPhotosMap: Record<string, StoredPropertyPhoto[]>;
+  isOnline: boolean;
+  isAdmin?: boolean;
+  loading: boolean;
+  onAddProperty: () => void;
+  onEditProperty: (property: Property) => void;
+  onUpdateStatus: (id: string, status: PropertyStatus) => Promise<void>;
+  onPinPropertyLocation: (
+    propertyId: string,
+    lat: number,
+    lng: number,
+    mapAddress: string
+  ) => Promise<void>;
+  onDeleteProperty: (id: string) => Promise<void>;
+}
+
+const PROPERTY_IMAGE_MAP: Partial<Record<PropertyCategory, string>> = {
+  condo: '/src/assets/images/property_yangon_condo_1797309611721.jpg',
+  villa: '/src/assets/images/property_bahan_villa_1797309514873.jpg',
+  land: '/src/assets/images/property_land_plot_1797309516011.jpg',
+};
+
+const PropertyMedia: React.FC<{
+  property: Property;
+  lang: Language;
+  photos: StoredPropertyPhoto[];
+  onOpenGallery: () => void;
+}> = ({ property, lang, photos, onOpenGallery }) => {
+  const [failed, setFailed] = useState(false);
+  const customCover = photos[0]?.dataUrl;
+  const imgSrc = customCover || PROPERTY_IMAGE_MAP[property.propertyType];
+
+  if (imgSrc && !failed) {
+    return (
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+        <img
+          src={imgSrc}
+          alt={`${property.title} — ${property.township}`}
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          onClick={photos.length > 0 ? onOpenGallery : undefined}
+          className={`h-full w-full object-cover ${photos.length > 0 ? 'cursor-pointer' : ''}`}
+        />
+        {photos.length > 0 && (
+          <button
+            type="button"
+            onClick={onOpenGallery}
+            className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/80 text-white text-xs font-mono hover:bg-slate-900 transition-colors cursor-pointer"
+          >
+            <Camera className="w-3.5 h-3.5" />
+            <span>{photos.length}</span>
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative aspect-[4/3] w-full bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 p-5 flex flex-col justify-between text-white">
+      <div className="flex items-center justify-between">
+        <Building2 className="w-6 h-6 text-emerald-400" />
+        <span className="text-xs font-mono text-slate-300">
+          {PROPERTY_TYPE_LABELS[property.propertyType][lang]}
+        </span>
+      </div>
+      <div>
+        <p className="text-xs text-emerald-300 font-medium">{property.township}</p>
+        <p className="mt-1 text-base font-semibold leading-snug line-clamp-2">{property.title}</p>
+      </div>
+    </div>
+  );
+};
+
+export const PropertiesView: React.FC<PropertiesViewProps> = ({
+  lang,
+  properties,
+  customers,
+  propertyPhotosMap,
+  isOnline,
+  isAdmin = false,
+  loading,
+  onAddProperty,
+  onEditProperty,
+  onUpdateStatus,
+  onPinPropertyLocation,
+  onDeleteProperty,
+}) => {
+  const t = COPY[lang];
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<PropertyStatus | 'all'>('all');
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [galleryState, setGalleryState] = useState<{
+    title: string;
+    photos: StoredPropertyPhoto[];
+    index: number;
+  } | null>(null);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return properties.filter((p) => {
+      if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.township.toLowerCase().includes(q) ||
+        p.mapAddress.toLowerCase().includes(q) ||
+        p.sellerName.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q)
+      );
+    });
+  }, [properties, search, statusFilter]);
+
+  const getMatchedLeadsCount = (prop: Property) =>
+    customers.filter(
+      (c) =>
+        c.stage !== 'lost' &&
+        c.stage !== 'closed_won' &&
+        c.propertyInterest === prop.propertyType &&
+        (c.budgetLakhs <= 0 || prop.priceLakhs <= c.budgetLakhs * 1.15)
+    ).length;
+
+  return (
+    <div className="space-y-5">
+      {/* Toolbar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t.propertySearchPlaceholder}
+            className="w-full min-h-[44px] pl-10 pr-4 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-600"
+          />
+        </div>
+
+        <div className="flex items-center gap-3 flex-wrap">
+          {/* List / Map View Switcher */}
+          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                viewMode === 'list'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>{lang === 'my' ? 'စာရင်း' : 'List'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('map')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                viewMode === 'map'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <MapIcon className="w-3.5 h-3.5" />
+              <span>{lang === 'my' ? 'မြေပုံ' : 'Map'}</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setStatusFilter('all')}
+              className={`px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                statusFilter === 'all'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t.all} ({properties.length})
+            </button>
+            {PROPERTY_STATUSES.map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                  statusFilter === st
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {PROPERTY_STATUS_LABELS[st][lang]}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={onAddProperty}
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-medium hover:bg-emerald-800 transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t.addProperty}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Map View or List Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="h-80 rounded-2xl bg-slate-200/70 animate-pulse" />
+          ))}
+        </div>
+      ) : viewMode === 'map' ? (
+        <PropertyMapView
+          lang={lang}
+          properties={filtered}
+          propertyPhotosMap={propertyPhotosMap}
+          isOnline={isOnline}
+          onEditProperty={onEditProperty}
+          onPinPropertyLocation={onPinPropertyLocation}
+        />
+      ) : filtered.length === 0 ? (
+        <div className="bg-white border border-slate-200 rounded-2xl px-6 py-12 text-center space-y-3">
+          <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
+          <p className="text-base font-semibold text-slate-800">{t.noPropertiesTitle}</p>
+          <p className="text-sm text-slate-500 max-w-md mx-auto">{t.noPropertiesDesc}</p>
+          <button
+            type="button"
+            onClick={onAddProperty}
+            className="mt-2 inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-medium hover:bg-emerald-800 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t.addProperty}</span>
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {filtered.map((prop) => {
+            const matchedCount = getMatchedLeadsCount(prop);
+            const isLocked = prop.status === 'sold' && !isAdmin;
+            const photos = propertyPhotosMap[prop.id] ?? [];
+            const pinned = hasCoordinates(prop);
+
+            return (
+              <article
+                key={prop.id}
+                className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col"
+              >
+                <PropertyMedia
+                  property={prop}
+                  lang={lang}
+                  photos={photos}
+                  onOpenGallery={() =>
+                    setGalleryState({ title: prop.title, photos, index: 0 })
+                  }
+                />
+
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                      <span className="truncate">
+                        {LISTING_MODE_LABELS[prop.listingMode][lang]} ·{' '}
+                        {PROPERTY_TYPE_LABELS[prop.propertyType][lang]}
+                      </span>
+                      <span
+                        className={`font-semibold shrink-0 ${
+                          prop.status === 'available'
+                            ? 'text-emerald-700'
+                            : prop.status === 'reserved'
+                            ? 'text-amber-700'
+                            : 'text-slate-500'
+                        }`}
+                      >
+                        {PROPERTY_STATUS_LABELS[prop.status][lang]}
+                      </span>
+                    </div>
+
+                    <h3 className="text-base font-semibold text-slate-900 leading-snug">
+                      {prop.title}
+                    </h3>
+
+                    <p className="text-lg font-bold font-mono text-emerald-700 tabular-nums">
+                      {formatLakhs(prop.priceLakhs, lang)}
+                    </p>
+
+                    <div className="text-xs text-slate-600 flex items-center flex-wrap gap-x-2 gap-y-1">
+                      <span>{prop.township}</span>
+                      {prop.areaSize && (
+                        <>
+                          <span className="text-slate-300" aria-hidden="true">·</span>
+                          <span className="font-mono">{prop.areaSize}</span>
+                        </>
+                      )}
+                      {prop.bedrooms > 0 && (
+                        <>
+                          <span className="text-slate-300" aria-hidden="true">·</span>
+                          <span className="tabular-nums">
+                            {prop.bedrooms} {lang === 'my' ? 'အိပ်ခန်း' : 'BR'}
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    {(prop.mapAddress || pinned) && (
+                      <div className="flex items-center justify-between gap-2 text-xs text-slate-500 pt-0.5">
+                        <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                          <MapPin className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                          <span className="truncate">
+                            {prop.mapAddress ||
+                              `${prop.latitude.toFixed(4)}, ${prop.longitude.toFixed(4)}`}
+                          </span>
+                        </span>
+                        {pinned && (
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${prop.latitude},${prop.longitude}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-emerald-700 hover:underline font-medium shrink-0"
+                          >
+                            <Navigation className="w-3 h-3" />
+                            <span>{lang === 'my' ? 'မြေပုံ' : 'Map'}</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
+
+                    {prop.description && (
+                      <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">
+                        {prop.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100 space-y-3">
+                    <div className="flex items-center justify-between text-xs text-slate-600">
+                      <span className="truncate">{prop.sellerName || '—'}</span>
+                      <span className="font-medium text-slate-700 tabular-nums shrink-0">
+                        {t.matchedLeads}: {matchedCount}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        {prop.sellerPhone && (
+                          <a
+                            href={`tel:${prop.sellerPhone.replace(/[^0-9+]/g, '')}`}
+                            className="min-h-[38px] px-3 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium inline-flex items-center gap-1.5"
+                          >
+                            <Phone className="w-3.5 h-3.5" />
+                            <span className="font-mono">{prop.sellerPhone}</span>
+                          </a>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        {prop.hasPendingWrites && (
+                          <span title={t.syncPending} className="p-1.5 text-amber-600">
+                            <Clock className="w-3.5 h-3.5" />
+                          </span>
+                        )}
+                        {!isLocked ? (
+                          <>
+                            <select
+                              aria-label={t.fieldStatus}
+                              value={prop.status}
+                              onChange={(e) =>
+                                void onUpdateStatus(prop.id, e.target.value as PropertyStatus)
+                              }
+                              className="min-h-[38px] px-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-emerald-600"
+                            >
+                              {PROPERTY_STATUSES.map((st) => (
+                                <option key={st} value={st}>
+                                  {PROPERTY_STATUS_LABELS[st][lang]}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => onEditProperty(prop)}
+                              className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                              aria-label={t.edit}
+                              title={lang === 'my' ? 'ပုံရိုက်/Map/ပြင်ရန်' : 'Photos / Map / Edit'}
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          </>
+                        ) : (
+                          <span
+                            className="inline-flex items-center gap-1 text-xs text-slate-400 px-2"
+                            title={t.lockedSoldNote}
+                          >
+                            <Lock className="w-3.5 h-3.5" />
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void onDeleteProperty(prop.id)}
+                          className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                          aria-label={t.delete}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Photo Gallery Lightbox Modal */}
+      {galleryState && galleryState.photos.length > 0 && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-xs flex flex-col items-center justify-center p-4"
+          onClick={() => setGalleryState(null)}
+        >
+          <div
+            className="w-full max-w-3xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between text-white">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold truncate">{galleryState.title}</p>
+                <p className="text-xs font-mono text-slate-300">
+                  {galleryState.index + 1} / {galleryState.photos.length}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGalleryState(null)}
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                aria-label={t.close}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="relative rounded-2xl overflow-hidden bg-slate-900">
+              <img
+                src={galleryState.photos[galleryState.index].dataUrl}
+                alt={`${galleryState.title} photo ${galleryState.index + 1}`}
+                referrerPolicy="no-referrer"
+                className="w-full max-h-[70vh] object-contain mx-auto"
+              />
+              {galleryState.photos.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setGalleryState((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              index:
+                                (prev.index - 1 + prev.photos.length) % prev.photos.length,
+                            }
+                          : null
+                      )
+                    }
+                    className="absolute left-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] rounded-full bg-slate-900/75 text-white inline-flex items-center justify-center hover:bg-slate-900 cursor-pointer"
+                    aria-label="Previous photo"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setGalleryState((prev) =>
+                        prev
+                          ? { ...prev, index: (prev.index + 1) % prev.photos.length }
+                          : null
+                      )
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] rounded-full bg-slate-900/75 text-white inline-flex items-center justify-center hover:bg-slate-900 cursor-pointer"
+                    aria-label="Next photo"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

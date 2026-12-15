@@ -1,0 +1,193 @@
+import type { CustomerInput, FollowupInput, PropertyInput } from '../types/crm';
+import { addDaysISO, getTodayISO } from './validation';
+
+export interface SampleDataset {
+  customers: Array<{ key: string; data: CustomerInput }>;
+  properties: Array<{ key: string; data: PropertyInput }>;
+  followups: Array<{
+    customerKey: string;
+    propertyKey: string;
+    data: Omit<FollowupInput, 'customerId' | 'customerName' | 'propertyId'>;
+  }>;
+}
+
+export function buildMyanmarSampleData(): SampleDataset {
+  const today = getTodayISO();
+  const yesterday = addDaysISO(-1);
+  const inTwoDays = addDaysISO(2);
+  const inFiveDays = addDaysISO(5);
+
+  return {
+    properties: [
+      {
+        key: 'prop_condo_bahan',
+        data: {
+          title: 'Golden Valley Residence — 3BR Condo (1,680 sqft)',
+          propertyType: 'condo',
+          listingMode: 'sale',
+          priceLakhs: 4850,
+          township: 'ဗဟန်း (Bahan)',
+          areaSize: '1,680 sqft',
+          bedrooms: 3,
+          sellerName: 'ဦးအောင်မင်းသူ',
+          sellerPhone: '09-5142881',
+          status: 'available',
+          description: 'ရွှေတောင်ကြားအနီး၊ 24hr Backup Generator၊ ရေကူးကန်နှင့် ကားပါကင်ပါဝင်သည်။ ပိုင်ရှင်တိုက်ရိုက် ညှိနှိုင်းနိုင်သည်။',
+          latitude: 0,
+          longitude: 0,
+          mapAddress: '',
+          photoCount: 0,
+        },
+      },
+      {
+        key: 'prop_villa_mayangone',
+        data: {
+          title: 'မရမ်းကုန်း ၇ မိုင် ၂ ထပ် လုံးချင်းအိမ် (RC)',
+          propertyType: 'villa',
+          listingMode: 'sale',
+          priceLakhs: 12500,
+          township: 'မရမ်းကုန်း (Mayangone)',
+          areaSize: '50 x 70 ပေ',
+          bedrooms: 5,
+          sellerName: 'ဒေါ်သီတာလွင်',
+          sellerPhone: '09-798234110',
+          status: 'available',
+          description: 'ဘိုးဘွားပိုင်မြေ၊ ကျွန်းပါကေးခင်းပြီး၊ ခြံကျယ် ကား ၄ စီးရပ်နိုင်သည်။',
+          latitude: 0,
+          longitude: 0,
+          mapAddress: '',
+          photoCount: 0,
+        },
+      },
+      {
+        key: 'prop_land_northdagon',
+        data: {
+          title: 'မြောက်ဒဂုံ ၃၅ ရပ်ကွက် ဂရန်အမည်ပေါက် မြေကွက်',
+          propertyType: 'land',
+          listingMode: 'sale',
+          priceLakhs: 2150,
+          township: 'မြောက်ဒဂုံ (North Dagon)',
+          areaSize: '40 x 60 ပေ',
+          bedrooms: 0,
+          sellerName: 'ဦးကျော်ဇေယျ',
+          sellerPhone: '09-421098765',
+          status: 'reserved',
+          description: 'ကွန်ကရစ်လမ်းမေးတင်၊ နှစ် ၆၀ ဂရန်အမည်ပေါက် အရှုပ်အရှင်းကင်းသည်။',
+          latitude: 0,
+          longitude: 0,
+          mapAddress: '',
+          photoCount: 0,
+        },
+      },
+    ],
+    customers: [
+      {
+        key: 'cust_thura',
+        data: {
+          name: 'ဦးသူရအောင်',
+          phone: '09-795112340',
+          email: 'thura.aung@example.com',
+          secondaryContact: 'Viber: 09-795112340',
+          clientType: 'buyer',
+          stage: 'negotiation',
+          budgetLakhs: 5000,
+          preferredTownship: 'ဗဟန်း (Bahan)',
+          ward: 'ရွှေတောင်ကြား ၁ ရပ်ကွက်',
+          propertyInterest: 'condo',
+          source: 'facebook',
+          nextFollowupDate: today,
+          notes: 'ဗဟန်းနှင့် ရန်ကင်းတစ်ဝိုက် 3BR ကွန်ဒို ရှာနေသည်။ Golden Valley Residence ကို စိတ်ဝင်စားပြီး ဈေးညှိနှိုင်းရန် ချိန်းထားသည်။',
+        },
+      },
+      {
+        key: 'cust_su_myat',
+        data: {
+          name: 'ဒေါ်စုမြတ်နိုး',
+          phone: '09-450887123',
+          email: 'sumyat.noe@example.com',
+          secondaryContact: 'Viber: 09-450887123',
+          clientType: 'investor',
+          stage: 'site_visit',
+          budgetLakhs: 2500,
+          preferredTownship: 'မြောက်ဒဂုံ (North Dagon)',
+          ward: '၃၅ ရပ်ကွက်',
+          propertyInterest: 'land',
+          source: 'referral',
+          nextFollowupDate: yesterday,
+          notes: 'ဂရန်အမည်ပေါက် 40x60 မြေကွက် ရင်းနှီးမြှုပ်နှံရန် စုံစမ်းထားသည်။ ၃၅ နှင့် ၃၆ ရပ်ကွက် ဦးစားပေး။',
+        },
+      },
+      {
+        key: 'cust_min_khant',
+        data: {
+          name: 'ကိုမင်းခန့်ကျော်',
+          phone: '09-962334109',
+          email: 'minkhant.kyaw@example.com',
+          secondaryContact: 'Telegram: @minkhant_ygn',
+          clientType: 'buyer',
+          stage: 'contacted',
+          budgetLakhs: 13000,
+          preferredTownship: 'မရမ်းကုန်း (Mayangone)',
+          ward: '၇ မိုင် ရပ်ကွက်',
+          propertyInterest: 'villa',
+          source: 'phone',
+          nextFollowupDate: inTwoDays,
+          notes: 'မိသားစုနေထိုင်ရန် ၇ မိုင် သို့မဟုတ် ၈ မိုင်တစ်ဝိုက် ခြံဝန်းကျယ် လုံးချင်းအိမ် ရှာနေသည်။',
+        },
+      },
+      {
+        key: 'cust_hnin_wai',
+        data: {
+          name: 'မနှင်းဝေလွင်',
+          phone: '09-254009812',
+          email: 'hninwai.lwin@example.com',
+          secondaryContact: '',
+          clientType: 'tenant',
+          stage: 'new',
+          budgetLakhs: 18,
+          preferredTownship: 'ကမာရွတ် (Kamayut)',
+          ward: 'လှည်းတန်း ၃ ရပ်ကွက်',
+          propertyInterest: 'apartment',
+          source: 'walk_in',
+          nextFollowupDate: inFiveDays,
+          notes: 'လှည်းတန်းအနီး ၁ လ ၁၅-၁၈ သိန်းဝန်းကျင် Fully Furnished ကွန်ဒို/တိုက်ခန်း ၁ နှစ်စာချုပ် ငှားရမ်းလိုသည်။',
+        },
+      },
+    ],
+    followups: [
+      {
+        customerKey: 'cust_thura',
+        propertyKey: 'prop_condo_bahan',
+        data: {
+          channel: 'call',
+          dueDate: today,
+          status: 'pending',
+          summary: 'Golden Valley 3BR ကွန်ဒို ပိုင်ရှင်ဈေးနှုန်း ၄,၇၅၀ သိန်း အကြောင်းပြန်ရန်',
+          outcomeNote: '',
+        },
+      },
+      {
+        customerKey: 'cust_su_myat',
+        propertyKey: 'prop_land_northdagon',
+        data: {
+          channel: 'site_visit',
+          dueDate: yesterday,
+          status: 'pending',
+          summary: 'မြောက်ဒဂုံ ၃၅ ရပ်ကွက် မြေကွက် ကွင်းဆင်းပြသပြီး ဂရန်မိတ္တူပေးပို့ရန်',
+          outcomeNote: '',
+        },
+      },
+      {
+        customerKey: 'cust_min_khant',
+        propertyKey: 'prop_villa_mayangone',
+        data: {
+          channel: 'viber',
+          dueDate: inTwoDays,
+          status: 'pending',
+          summary: '၇ မိုင် RC ၂ ထပ်အိမ် ဓာတ်ပုံများနှင့် ကြမ်းခင်းအကျယ်အဝန်း Viber ပို့ပေးရန်',
+          outcomeNote: '',
+        },
+      },
+    ],
+  };
+}

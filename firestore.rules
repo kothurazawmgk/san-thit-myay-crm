@@ -1,0 +1,369 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Safety Net — default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'kothurazawmgk@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSuperAdmin()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isRecordOwnerOrAdmin(ownerId) {
+      return (isSignedIn() && ownerId == request.auth.uid) || isAdmin();
+    }
+
+    // --- Validation Blueprints (Synchronized with firebase-blueprint.json) ---
+    function isValidAgentProfile(data) {
+      return data.keys().hasAll([
+        'ownerId', 'displayName', 'agencyName', 'phone', 'language', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'displayName', 'agencyName', 'phone', 'language', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && (data.ownerId == request.auth.uid || isAdmin())
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+      && data.agencyName is string && data.agencyName.size() <= 120
+      && data.phone is string && data.phone.size() <= 32
+      && data.language in ['my', 'en']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, docId) {
+      return data.keys().hasAll([
+        'userId', 'email', 'displayName', 'addedBy', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'email', 'displayName', 'addedBy', 'createdAt'
+      ])
+      && isValidId(data.userId)
+      && data.userId == docId
+      && data.email is string && data.email.size() <= 120
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+      && isValidId(data.addedBy)
+      && data.addedBy == request.auth.uid
+      && data.createdAt is timestamp;
+    }
+
+    function isValidTeamMember(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'phone', 'email', 'role', 'status',
+        'linkedUid', 'notes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'name', 'phone', 'email', 'role', 'status',
+        'linkedUid', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.phone is string && data.phone.size() <= 32
+      && data.email is string && data.email.size() <= 120
+      && data.role in ['admin', 'agent']
+      && data.status in ['active', 'inactive']
+      && data.linkedUid is string && (data.linkedUid == '' || isValidId(data.linkedUid))
+      && data.notes is string && data.notes.size() <= 500
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'phone', 'secondaryContact', 'clientType', 'stage',
+        'budgetLakhs', 'preferredTownship', 'propertyInterest', 'source',
+        'nextFollowupDate', 'notes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'name', 'phone', 'email', 'secondaryContact', 'clientType', 'stage',
+        'budgetLakhs', 'preferredTownship', 'ward', 'propertyInterest', 'source',
+        'nextFollowupDate', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && (data.ownerId == request.auth.uid || isAdmin())
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.phone is string && data.phone.size() >= 3 && data.phone.size() <= 32
+      && (!('email' in data) || (data.email is string && data.email.size() <= 120))
+      && data.secondaryContact is string && data.secondaryContact.size() <= 80
+      && data.clientType in ['buyer', 'tenant', 'owner', 'investor']
+      && data.stage in ['new', 'contacted', 'site_visit', 'negotiation', 'closed_won', 'lost']
+      && (data.budgetLakhs is int || data.budgetLakhs is float) && data.budgetLakhs >= 0 && data.budgetLakhs <= 10000000
+      && data.preferredTownship is string && data.preferredTownship.size() <= 80
+      && (!('ward' in data) || (data.ward is string && data.ward.size() <= 80))
+      && data.propertyInterest in ['condo', 'villa', 'land', 'apartment', 'commercial']
+      && data.source in ['facebook', 'phone', 'referral', 'walk_in', 'website']
+      && data.nextFollowupDate is string && data.nextFollowupDate.size() <= 20
+      && data.notes is string && data.notes.size() <= 1200
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidProperty(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'propertyType', 'listingMode', 'priceLakhs',
+        'township', 'areaSize', 'bedrooms', 'sellerName', 'sellerPhone',
+        'status', 'description', 'latitude', 'longitude', 'mapAddress', 'photoCount',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'title', 'propertyType', 'listingMode', 'priceLakhs',
+        'township', 'areaSize', 'bedrooms', 'sellerName', 'sellerPhone',
+        'status', 'description', 'latitude', 'longitude', 'mapAddress', 'photoCount',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && (data.ownerId == request.auth.uid || isAdmin())
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.propertyType in ['condo', 'villa', 'land', 'apartment', 'commercial']
+      && data.listingMode in ['sale', 'rent']
+      && (data.priceLakhs is int || data.priceLakhs is float) && data.priceLakhs >= 0 && data.priceLakhs <= 10000000
+      && data.township is string && data.township.size() >= 1 && data.township.size() <= 80
+      && data.areaSize is string && data.areaSize.size() <= 60
+      && (data.bedrooms is int || data.bedrooms is float) && data.bedrooms >= 0 && data.bedrooms <= 50
+      && data.sellerName is string && data.sellerName.size() <= 120
+      && data.sellerPhone is string && data.sellerPhone.size() <= 32
+      && data.status in ['available', 'reserved', 'sold']
+      && data.description is string && data.description.size() <= 1500
+      && (data.latitude is int || data.latitude is float) && data.latitude >= -90 && data.latitude <= 90
+      && (data.longitude is int || data.longitude is float) && data.longitude >= -180 && data.longitude <= 180
+      && data.mapAddress is string && data.mapAddress.size() <= 240
+      && (data.photoCount is int || data.photoCount is float) && data.photoCount >= 0 && data.photoCount <= 20
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidFollowup(data) {
+      return data.keys().hasAll([
+        'ownerId', 'customerId', 'customerName', 'propertyId', 'channel',
+        'dueDate', 'status', 'summary', 'outcomeNote', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'customerId', 'customerName', 'propertyId', 'channel',
+        'dueDate', 'status', 'summary', 'outcomeNote', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && (data.ownerId == request.auth.uid || isAdmin())
+      && isValidId(data.customerId)
+      && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+      && data.propertyId is string && (data.propertyId == '' || isValidId(data.propertyId))
+      && data.channel in ['call', 'site_visit', 'viber', 'meeting']
+      && data.dueDate is string && data.dueDate.size() >= 10 && data.dueDate.size() <= 20
+      && data.status in ['pending', 'completed', 'cancelled']
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
+      && data.outcomeNote is string && data.outcomeNote.size() <= 800
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function ownsReferencedCustomer(custId) {
+      return existsAfter(/databases/$(database)/documents/customers/$(custId))
+        && (
+          getAfter(/databases/$(database)/documents/customers/$(custId)).data.ownerId == request.auth.uid
+          || isAdmin()
+        );
+    }
+
+    function ownsOptionalProperty(propId) {
+      return propId == ''
+        || (
+          existsAfter(/databases/$(database)/documents/properties/$(propId))
+          && (
+            getAfter(/databases/$(database)/documents/properties/$(propId)).data.ownerId == request.auth.uid
+            || isAdmin()
+          )
+        );
+    }
+
+    // --- Collection: /users/{userId} (Private Agent Profile; readable by owner or Admin) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidAgentProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidAgentProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'agencyName', 'phone', 'language', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // --- Collection: /admins/{adminUid} (Trusted RBAC Admin Allowlist) ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminUid)
+        && isValidAdminRecord(incoming(), adminUid)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // --- Collection: /team_members/{memberId} (Agency Team Roster — Admin Managed) ---
+    match /team_members/{memberId} {
+      allow get: if isAdmin() && isValidId(memberId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(memberId)
+        && isValidTeamMember(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(memberId)
+        && isValidTeamMember(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Toggle team member active/inactive status or role
+          incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status', 'updatedAt'])
+          ||
+          // Action: Edit full team member details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'phone', 'email', 'role', 'status', 'linkedUid', 'notes', 'updatedAt'
+          ])
+        );
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    // --- Collection: /customers/{customerId} ---
+    match /customers/{customerId} {
+      allow get: if isSignedIn() && isValidId(customerId) && isRecordOwnerOrAdmin(existing().ownerId);
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(customerId)
+        && isValidCustomer(incoming())
+        && isRecordOwnerOrAdmin(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update pipeline stage and/or next follow-up date
+          incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'nextFollowupDate', 'updatedAt'])
+          ||
+          // Action: Full customer details edit
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'phone', 'email', 'secondaryContact', 'clientType', 'stage',
+            'budgetLakhs', 'preferredTownship', 'ward', 'propertyInterest', 'source',
+            'nextFollowupDate', 'notes', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(customerId) && isRecordOwnerOrAdmin(existing().ownerId);
+    }
+
+    // --- Collection: /properties/{propertyId} ---
+    match /properties/{propertyId} {
+      allow get: if isSignedIn() && isValidId(propertyId) && isRecordOwnerOrAdmin(existing().ownerId);
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(propertyId)
+        && isValidProperty(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(propertyId)
+        && isValidProperty(incoming())
+        && isRecordOwnerOrAdmin(existing().ownerId)
+        && (existing().status != 'sold' || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update property availability status
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ||
+          // Action: Update property location pin or photo count
+          incoming().diff(existing()).affectedKeys().hasOnly(['latitude', 'longitude', 'mapAddress', 'photoCount', 'updatedAt'])
+          ||
+          // Action: Full property listing edit
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'propertyType', 'listingMode', 'priceLakhs',
+            'township', 'areaSize', 'bedrooms', 'sellerName', 'sellerPhone',
+            'status', 'description', 'latitude', 'longitude', 'mapAddress', 'photoCount', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(propertyId) && isRecordOwnerOrAdmin(existing().ownerId);
+    }
+
+    // --- Collection: /followups/{followupId} ---
+    match /followups/{followupId} {
+      allow get: if isSignedIn() && isValidId(followupId) && isRecordOwnerOrAdmin(existing().ownerId);
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(followupId)
+        && isValidFollowup(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsReferencedCustomer(incoming().customerId)
+        && ownsOptionalProperty(incoming().propertyId);
+      allow update: if isVerifiedUser()
+        && isValidId(followupId)
+        && isValidFollowup(incoming())
+        && isRecordOwnerOrAdmin(existing().ownerId)
+        && (existing().status == 'pending' || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().customerId == existing().customerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Complete or cancel follow-up with outcome note
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'outcomeNote', 'updatedAt'])
+          ||
+          // Action: Reschedule follow-up due date
+          incoming().diff(existing()).affectedKeys().hasOnly(['dueDate', 'updatedAt'])
+          ||
+          // Action: Edit pending follow-up details
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'customerName', 'propertyId', 'channel', 'dueDate', 'summary', 'outcomeNote', 'updatedAt'
+            ])
+            && ownsOptionalProperty(incoming().propertyId)
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(followupId) && isRecordOwnerOrAdmin(existing().ownerId);
+    }
+  }
+}
