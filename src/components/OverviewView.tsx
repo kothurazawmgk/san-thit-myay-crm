@@ -41,6 +41,7 @@ const STAGE_BAR_COLORS: Record<LeadStage, string> = {
   site_visit: 'bg-indigo-600',
   negotiation: 'bg-amber-600',
   closed_won: 'bg-emerald-600',
+  co_broker: 'bg-teal-600',
   lost: 'bg-slate-300',
 };
 
@@ -86,6 +87,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       site_visit: 0,
       negotiation: 0,
       closed_won: 0,
+      co_broker: 0,
       lost: 0,
     };
     for (const c of customers) {

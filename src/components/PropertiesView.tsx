@@ -34,6 +34,7 @@ import type {
   Property,
   PropertyCategory,
   PropertyStatus,
+  TeamMember,
 } from '../types/crm';
 import { hasCoordinates, PropertyMapView } from './PropertyMapView';
 
@@ -41,6 +42,7 @@ interface PropertiesViewProps {
   lang: Language;
   properties: Property[];
   customers: Customer[];
+  teamMembers?: TeamMember[];
   propertyPhotosMap: Record<string, StoredPropertyPhoto[]>;
   isOnline: boolean;
   isAdmin?: boolean;
@@ -118,6 +120,7 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
   lang,
   properties,
   customers,
+  teamMembers = [],
   propertyPhotosMap,
   isOnline,
   isAdmin = false,
@@ -138,6 +141,19 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
     index: number;
   } | null>(null);
 
+  const memberNameById = useMemo(
+    () => new Map(teamMembers.map((m) => [m.id, m.name])),
+    [teamMembers]
+  );
+
+  const resolveRecordedBy = (p: Property): string => {
+    if (p.recordedByMemberId) {
+      const liveName = memberNameById.get(p.recordedByMemberId);
+      if (liveName) return liveName;
+    }
+    return p.recordedBy;
+  };
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return properties.filter((p) => {
@@ -147,12 +163,19 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
       const landLabelEn = p.landType ? LAND_TYPE_LABELS[p.landType].en.toLowerCase() : '';
       const facingLabelMy = p.facing ? FACING_LABELS[p.facing].my.toLowerCase() : '';
       const facingLabelEn = p.facing ? FACING_LABELS[p.facing].en.toLowerCase() : '';
+      const recordedByDisplay = (
+        (p.recordedByMemberId ? memberNameById.get(p.recordedByMemberId) : undefined) ??
+        p.recordedBy
+      ).toLowerCase();
       return (
         p.title.toLowerCase().includes(q) ||
+        p.propertyCode.toLowerCase().includes(q) ||
         p.township.toLowerCase().includes(q) ||
+        p.ward.toLowerCase().includes(q) ||
         p.mapAddress.toLowerCase().includes(q) ||
         p.sellerName.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
+        recordedByDisplay.includes(q) ||
         p.squareFeet.toLowerCase().includes(q) ||
         p.pricePerSqft.toLowerCase().includes(q) ||
         landLabelMy.includes(q) ||
@@ -161,7 +184,7 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
         facingLabelEn.includes(q)
       );
     });
-  }, [properties, search, statusFilter]);
+  }, [properties, search, statusFilter, memberNameById]);
 
   const getMatchedLeadsCount = (prop: Property) =>
     customers.filter(
@@ -329,9 +352,16 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
                       </span>
                     </div>
 
-                    <h3 className="text-base font-semibold text-slate-900 leading-snug">
-                      {prop.title}
-                    </h3>
+                    <div className="space-y-0.5">
+                      {prop.propertyCode && (
+                        <p className="text-[11px] font-mono font-semibold text-emerald-700 tracking-wide">
+                          ID: {prop.propertyCode}
+                        </p>
+                      )}
+                      <h3 className="text-base font-semibold text-slate-900 leading-snug">
+                        {prop.title}
+                      </h3>
+                    </div>
 
                     <div className="flex items-baseline flex-wrap gap-x-2.5 gap-y-0.5">
                       <p className="text-lg font-bold font-mono text-emerald-700 tabular-nums">
@@ -352,6 +382,12 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
 
                     <div className="text-xs text-slate-600 flex items-center flex-wrap gap-x-2 gap-y-1">
                       <span>{prop.township}</span>
+                      {prop.ward && (
+                        <>
+                          <span className="text-slate-300" aria-hidden="true">·</span>
+                          <span>{prop.ward}</span>
+                        </>
+                      )}
                       {prop.squareFeet && (
                         <>
                           <span className="text-slate-300" aria-hidden="true">·</span>
@@ -415,6 +451,15 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
                         {t.matchedLeads}: {matchedCount}
                       </span>
                     </div>
+
+                    {resolveRecordedBy(prop) && (
+                      <div className="text-[11px] text-slate-500 truncate">
+                        {t.fieldRecordedBy}:{' '}
+                        <span className="font-medium text-slate-700">
+                          {resolveRecordedBy(prop)}
+                        </span>
+                      </div>
+                    )}
 
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">

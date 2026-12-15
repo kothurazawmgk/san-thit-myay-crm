@@ -631,6 +631,7 @@ function CrmWorkspace() {
               lang={lang}
               properties={store.properties}
               customers={store.customers}
+              teamMembers={store.teamMembers}
               propertyPhotosMap={store.propertyPhotosMap}
               isOnline={store.isEffectivelyOnline}
               isAdmin={store.isAdmin}
@@ -749,6 +750,12 @@ function CrmWorkspace() {
         isOnline={store.isEffectivelyOnline}
         initialProperty={editingProperty}
         initialPhotos={editingProperty ? (store.propertyPhotosMap[editingProperty.id] ?? []) : []}
+        teamMembers={store.teamMembers}
+        canManageTeam={!store.user || store.isAdmin}
+        onOpenTeamRoster={() => {
+          setPropertyModalOpen(false);
+          setActiveTab('team');
+        }}
         onClose={() => setPropertyModalOpen(false)}
         onSubmit={async (data, photos) => {
           if (editingProperty) {

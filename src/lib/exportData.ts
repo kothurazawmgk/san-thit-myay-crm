@@ -63,12 +63,14 @@ export function exportPropertiesCsv(properties: Property[]) {
   const headers = [
     'ID',
     'Title',
+    'Property Code (ID)',
     'Type',
     'Land Type',
     'Facing',
     'Listing Mode',
     'Price (Lakhs)',
     'Township',
+    'Ward',
     'Area Size',
     'Square Feet',
     'Price per Sqft',
@@ -77,16 +79,19 @@ export function exportPropertiesCsv(properties: Property[]) {
     'Seller Phone',
     'Status',
     'Description',
+    'Recorded By',
   ];
   const rows = properties.map((p) => [
     p.id,
     p.title,
+    p.propertyCode || '',
     p.propertyType,
     p.landType || '',
     p.facing || '',
     p.listingMode,
     p.priceLakhs,
     p.township,
+    p.ward || '',
     p.areaSize,
     p.squareFeet || '',
     p.pricePerSqft || '',
@@ -95,6 +100,7 @@ export function exportPropertiesCsv(properties: Property[]) {
     p.sellerPhone,
     p.status,
     p.description,
+    p.recordedBy || '',
   ]);
   const csv =
     '\uFEFF' +

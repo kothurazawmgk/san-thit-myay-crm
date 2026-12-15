@@ -1,6 +1,6 @@
 export type Language = 'my' | 'en';
 
-export type ClientType = 'buyer' | 'tenant' | 'owner' | 'investor';
+export type ClientType = 'buyer' | 'tenant' | 'owner' | 'investor' | 'agent';
 
 export type LeadStage =
   | 'new'
@@ -8,6 +8,7 @@ export type LeadStage =
   | 'site_visit'
   | 'negotiation'
   | 'closed_won'
+  | 'co_broker'
   | 'lost';
 
 export type PropertyCategory =
@@ -83,12 +84,14 @@ export interface Property {
   id: string;
   ownerId: string;
   title: string;
+  propertyCode: string;
   propertyType: PropertyCategory;
   landType: LandType;
   facing: FacingDirection;
   listingMode: ListingMode;
   priceLakhs: number;
   township: string;
+  ward: string;
   areaSize: string;
   squareFeet: string;
   pricePerSqft: string;
@@ -97,6 +100,8 @@ export interface Property {
   sellerPhone: string;
   status: PropertyStatus;
   description: string;
+  recordedBy: string;
+  recordedByMemberId: string;
   latitude: number;
   longitude: number;
   mapAddress: string;

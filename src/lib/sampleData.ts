@@ -1,9 +1,10 @@
-import type { CustomerInput, FollowupInput, PropertyInput } from '../types/crm';
+import type { CustomerInput, FollowupInput, PropertyInput, TeamMemberInput } from '../types/crm';
 import { addDaysISO, getTodayISO } from './validation';
 
 export interface SampleDataset {
+  teamMembers: Array<{ key: string; data: TeamMemberInput }>;
   customers: Array<{ key: string; data: CustomerInput }>;
-  properties: Array<{ key: string; data: PropertyInput }>;
+  properties: Array<{ key: string; recordedByKey?: string; data: PropertyInput }>;
   followups: Array<{
     customerKey: string;
     propertyKey: string;
@@ -18,17 +19,46 @@ export function buildMyanmarSampleData(): SampleDataset {
   const inFiveDays = addDaysISO(5);
 
   return {
+    teamMembers: [
+      {
+        key: 'member_thura',
+        data: {
+          name: 'ကိုသူရ',
+          phone: '09-795001122',
+          email: '',
+          role: 'admin',
+          status: 'active',
+          linkedUid: '',
+          notes: 'ဗဟန်းနှင့် မြောက်ဒဂုံ အရောင်းတာဝန်ခံ',
+        },
+      },
+      {
+        key: 'member_may',
+        data: {
+          name: 'မေသဇင်',
+          phone: '09-450112233',
+          email: '',
+          role: 'agent',
+          status: 'active',
+          linkedUid: '',
+          notes: 'မရမ်းကုန်းနှင့် ကမာရွတ် အကျိုးဆောင်',
+        },
+      },
+    ],
     properties: [
       {
         key: 'prop_condo_bahan',
+        recordedByKey: 'member_thura',
         data: {
           title: 'Golden Valley Residence — 3BR Condo (1,680 sqft)',
+          propertyCode: 'STM-BHN-001',
           propertyType: 'condo',
           landType: 'grant',
           facing: 'east',
           listingMode: 'sale',
           priceLakhs: 4850,
           township: 'ဗဟန်း (Bahan)',
+          ward: 'ရွှေတောင်ကြား ၁ ရပ်ကွက်',
           areaSize: '1,680 sqft',
           squareFeet: '1,680',
           pricePerSqft: '2.89 သိန်း',
@@ -37,6 +67,8 @@ export function buildMyanmarSampleData(): SampleDataset {
           sellerPhone: '09-5142881',
           status: 'available',
           description: 'ရွှေတောင်ကြားအနီး၊ 24hr Backup Generator၊ ရေကူးကန်နှင့် ကားပါကင်ပါဝင်သည်။ ပိုင်ရှင်တိုက်ရိုက် ညှိနှိုင်းနိုင်သည်။',
+          recordedBy: 'ကိုသူရ',
+          recordedByMemberId: '',
           latitude: 0,
           longitude: 0,
           mapAddress: '',
@@ -45,14 +77,17 @@ export function buildMyanmarSampleData(): SampleDataset {
       },
       {
         key: 'prop_villa_mayangone',
+        recordedByKey: 'member_may',
         data: {
           title: 'မရမ်းကုန်း ၇ မိုင် ၂ ထပ် လုံးချင်းအိမ် (RC)',
+          propertyCode: 'STM-MYG-002',
           propertyType: 'villa',
           landType: 'freehold',
           facing: 'south',
           listingMode: 'sale',
           priceLakhs: 12500,
           township: 'မရမ်းကုန်း (Mayangone)',
+          ward: '၇ မိုင် ရပ်ကွက်',
           areaSize: '50 x 70 ပေ',
           squareFeet: '3,500',
           pricePerSqft: '3.57 သိန်း',
@@ -61,6 +96,8 @@ export function buildMyanmarSampleData(): SampleDataset {
           sellerPhone: '09-798234110',
           status: 'available',
           description: 'ဘိုးဘွားပိုင်မြေ၊ ကျွန်းပါကေးခင်းပြီး၊ ခြံကျယ် ကား ၄ စီးရပ်နိုင်သည်။',
+          recordedBy: 'မေသဇင်',
+          recordedByMemberId: '',
           latitude: 0,
           longitude: 0,
           mapAddress: '',
@@ -69,14 +106,17 @@ export function buildMyanmarSampleData(): SampleDataset {
       },
       {
         key: 'prop_land_northdagon',
+        recordedByKey: 'member_thura',
         data: {
           title: 'မြောက်ဒဂုံ ၃၅ ရပ်ကွက် ဂရန်အမည်ပေါက် မြေကွက်',
+          propertyCode: 'STM-NDG-003',
           propertyType: 'land',
           landType: 'grant_owner_name',
           facing: 'north',
           listingMode: 'sale',
           priceLakhs: 2150,
           township: 'မြောက်ဒဂုံ (North Dagon)',
+          ward: '၃၅ ရပ်ကွက်',
           areaSize: '40 x 60 ပေ',
           squareFeet: '2,400',
           pricePerSqft: '0.9 သိန်း',
@@ -85,6 +125,8 @@ export function buildMyanmarSampleData(): SampleDataset {
           sellerPhone: '09-421098765',
           status: 'reserved',
           description: 'ကွန်ကရစ်လမ်းမေးတင်၊ နှစ် ၆၀ ဂရန်အမည်ပေါက် အရှုပ်အရှင်းကင်းသည်။',
+          recordedBy: 'ကိုသူရ',
+          recordedByMemberId: '',
           latitude: 0,
           longitude: 0,
           mapAddress: '',

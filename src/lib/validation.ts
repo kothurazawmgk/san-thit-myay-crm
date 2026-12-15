@@ -34,6 +34,7 @@ export const FIELD_LIMITS = {
   DATE_MAX: 20,
   CUSTOMER_NOTES_MAX: 1200,
   PROPERTY_TITLE_MAX: 140,
+  PROPERTY_CODE_MAX: 60,
   AREA_SIZE_MAX: 60,
   PROPERTY_DESC_MAX: 1500,
   MAP_ADDRESS_MAX: 240,
@@ -47,13 +48,14 @@ export const FIELD_LIMITS = {
   BEDROOMS_MAX: 50,
 } as const;
 
-export const CLIENT_TYPES: ClientType[] = ['buyer', 'tenant', 'owner', 'investor'];
+export const CLIENT_TYPES: ClientType[] = ['buyer', 'tenant', 'owner', 'investor', 'agent'];
 export const LEAD_STAGES: LeadStage[] = [
   'new',
   'contacted',
   'site_visit',
   'negotiation',
   'closed_won',
+  'co_broker',
   'lost',
 ];
 export const PROPERTY_CATEGORIES: PropertyCategory[] = [
@@ -149,8 +151,13 @@ export function validateCustomerInput(input: CustomerInput): string | null {
 }
 
 export function sanitizePropertyInput(input: PropertyInput): PropertyInput {
+  const cleanRecordedByMemberId = clampString(
+    input.recordedByMemberId ?? '',
+    FIELD_LIMITS.ID_MAX
+  );
   return {
     title: clampString(input.title, FIELD_LIMITS.PROPERTY_TITLE_MAX),
+    propertyCode: clampString(input.propertyCode ?? '', FIELD_LIMITS.PROPERTY_CODE_MAX),
     propertyType: PROPERTY_CATEGORIES.includes(input.propertyType)
       ? input.propertyType
       : 'condo',
@@ -159,6 +166,7 @@ export function sanitizePropertyInput(input: PropertyInput): PropertyInput {
     listingMode: LISTING_MODES.includes(input.listingMode) ? input.listingMode : 'sale',
     priceLakhs: clampNumber(input.priceLakhs, 0, FIELD_LIMITS.BUDGET_MAX),
     township: clampString(input.township, FIELD_LIMITS.TOWNSHIP_MAX),
+    ward: clampString(input.ward ?? '', FIELD_LIMITS.WARD_MAX),
     areaSize: clampString(input.areaSize, FIELD_LIMITS.AREA_SIZE_MAX),
     squareFeet: clampString(String(input.squareFeet ?? ''), FIELD_LIMITS.SQUARE_FEET_MAX),
     pricePerSqft: clampString(String(input.pricePerSqft ?? ''), FIELD_LIMITS.PRICE_PER_SQFT_MAX),
@@ -167,6 +175,11 @@ export function sanitizePropertyInput(input: PropertyInput): PropertyInput {
     sellerPhone: clampString(input.sellerPhone, FIELD_LIMITS.PHONE_MAX),
     status: PROPERTY_STATUSES.includes(input.status) ? input.status : 'available',
     description: clampString(input.description, FIELD_LIMITS.PROPERTY_DESC_MAX),
+    recordedBy: clampString(input.recordedBy ?? '', FIELD_LIMITS.DISPLAY_NAME_MAX),
+    recordedByMemberId:
+      cleanRecordedByMemberId && isValidSafeId(cleanRecordedByMemberId)
+        ? cleanRecordedByMemberId
+        : '',
     latitude: clampNumber(input.latitude ?? 0, -90, 90),
     longitude: clampNumber(input.longitude ?? 0, -180, 180),
     mapAddress: clampString(input.mapAddress ?? '', FIELD_LIMITS.MAP_ADDRESS_MAX),
@@ -177,7 +190,9 @@ export function sanitizePropertyInput(input: PropertyInput): PropertyInput {
 export function validatePropertyInput(input: PropertyInput): string | null {
   const clean = sanitizePropertyInput(input);
   if (clean.title.length < 1) return 'TITLE_REQUIRED';
+  if (clean.propertyCode.length < 1) return 'PROPERTY_CODE_REQUIRED';
   if (clean.township.length < 1) return 'TOWNSHIP_REQUIRED';
+  if (clean.ward.length < 1) return 'WARD_REQUIRED';
   return null;
 }
 

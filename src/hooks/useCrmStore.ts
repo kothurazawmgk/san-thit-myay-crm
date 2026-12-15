@@ -85,10 +85,14 @@ function readLocalStore(): LocalStoreData {
       properties: Array.isArray(parsed.properties)
         ? parsed.properties.map((p) => ({
             ...p,
+            propertyCode: String(p.propertyCode ?? ''),
+            ward: String(p.ward ?? ''),
             landType: p.landType ?? '',
             facing: p.facing ?? '',
             squareFeet: p.squareFeet ? String(p.squareFeet) : '',
             pricePerSqft: p.pricePerSqft ? String(p.pricePerSqft) : '',
+            recordedBy: String(p.recordedBy ?? ''),
+            recordedByMemberId: String(p.recordedByMemberId ?? ''),
             latitude: Number(p.latitude ?? 0),
             longitude: Number(p.longitude ?? 0),
             mapAddress: String(p.mapAddress ?? ''),
@@ -136,6 +140,7 @@ export function useCrmStore() {
   const [cloudProperties, setCloudProperties] = useState<Property[]>([]);
   const [cloudFollowups, setCloudFollowups] = useState<Followup[]>([]);
   const [cloudTeamMembers, setCloudTeamMembers] = useState<TeamMember[]>([]);
+  const [cloudTeamDirectory, setCloudTeamDirectory] = useState<TeamMember[]>([]);
   const [cloudAdmins, setCloudAdmins] = useState<AdminRecord[]>([]);
   const [cloudAgentProfiles, setCloudAgentProfiles] = useState<AgentProfileRecord[]>([]);
 
@@ -178,6 +183,7 @@ export function useCrmStore() {
         setCloudProperties([]);
         setCloudFollowups([]);
         setCloudTeamMembers([]);
+        setCloudTeamDirectory([]);
         setCloudAdmins([]);
         setCloudAgentProfiles([]);
         setHasAdminDoc(false);
@@ -290,12 +296,14 @@ export function useCrmStore() {
             id: d.id,
             ownerId: String(data.ownerId ?? uid),
             title: String(data.title ?? ''),
+            propertyCode: String(data.propertyCode ?? ''),
             propertyType: data.propertyType ?? 'condo',
             landType: data.landType ?? '',
             facing: data.facing ?? '',
             listingMode: data.listingMode ?? 'sale',
             priceLakhs: Number(data.priceLakhs ?? 0),
             township: String(data.township ?? ''),
+            ward: String(data.ward ?? ''),
             areaSize: String(data.areaSize ?? ''),
             squareFeet:
               data.squareFeet !== undefined && data.squareFeet !== null && data.squareFeet !== 0
@@ -310,6 +318,8 @@ export function useCrmStore() {
             sellerPhone: String(data.sellerPhone ?? ''),
             status: data.status ?? 'available',
             description: String(data.description ?? ''),
+            recordedBy: String(data.recordedBy ?? ''),
+            recordedByMemberId: String(data.recordedByMemberId ?? ''),
             latitude: Number(data.latitude ?? 0),
             longitude: Number(data.longitude ?? 0),
             mapAddress: String(data.mapAddress ?? ''),
@@ -530,6 +540,48 @@ export function useCrmStore() {
     };
   }, [authReady, uid, isAdmin]);
 
+  // Non-admin signed-in agents read active staff names from non-PII /team_directory
+  useEffect(() => {
+    if (!authReady || !uid || !adminCheckReady || isAdmin) {
+      setCloudTeamDirectory([]);
+      return;
+    }
+
+    const unsubDirectory = onSnapshot(
+      query(collection(db, 'team_directory'), where('status', '==', 'active'), limit(100)),
+      (snapshot) => {
+        const items: TeamMember[] = snapshot.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            ownerId: String(data.ownerId ?? ''),
+            name: String(data.name ?? ''),
+            phone: '',
+            email: '',
+            role: data.role === 'admin' ? 'admin' : 'agent',
+            status: data.status === 'inactive' ? 'inactive' : 'active',
+            linkedUid: '',
+            notes: '',
+            createdAtMs: tsToMs(data.updatedAt),
+            updatedAtMs: tsToMs(data.updatedAt),
+            hasPendingWrites: d.metadata.hasPendingWrites,
+          };
+        });
+        items.sort((a, b) => a.name.localeCompare(b.name));
+        setCloudTeamDirectory(items);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, 'team_directory');
+        } catch (wrapped) {
+          setFatalError(wrapped as Error);
+        }
+      }
+    );
+
+    return () => unsubDirectory();
+  }, [authReady, uid, adminCheckReady, isAdmin]);
+
   const updateLocal = useCallback((updater: (prev: LocalStoreData) => LocalStoreData) => {
     setLocalStore((prev) => {
       const next = updater(prev);
@@ -543,7 +595,11 @@ export function useCrmStore() {
   const customers = isCloudMode ? cloudCustomers : localStore.customers;
   const properties = isCloudMode ? cloudProperties : localStore.properties;
   const followups = isCloudMode ? cloudFollowups : localStore.followups;
-  const teamMembers = isCloudMode ? cloudTeamMembers : localStore.teamMembers;
+  const teamMembers = isCloudMode
+    ? isAdmin
+      ? cloudTeamMembers
+      : cloudTeamDirectory
+    : localStore.teamMembers;
 
   const pendingCloudWrites = useMemo(() => {
     if (!isCloudMode) return 0;
@@ -555,7 +611,10 @@ export function useCrmStore() {
   }, [isCloudMode, cloudCustomers, cloudProperties, cloudFollowups]);
 
   const localDraftCount =
-    localStore.customers.length + localStore.properties.length + localStore.followups.length;
+    localStore.customers.length +
+    localStore.properties.length +
+    localStore.followups.length +
+    (isAdmin ? localStore.teamMembers.length : 0);
 
   // Helper to run Firestore write seamlessly while offline (returns immediately after queueing in local cache)
   const executeFirestoreWrite = useCallback(
@@ -997,18 +1056,37 @@ export function useCrmStore() {
   // Explicit user-triggered sample data loader (never called automatically on mount)
   const loadSampleData = useCallback(async () => {
     const sample = buildMyanmarSampleData();
+    const teamMemberIdMap = new Map<string, { id: string; name: string }>();
     const customerIdMap = new Map<string, { id: string; name: string }>();
     const propertyIdMap = new Map<string, string>();
 
     if (!uid) {
       const now = Date.now();
-      const newProperties: Property[] = sample.properties.map((p) => {
-        const id = generateSafeDocId('prop');
-        propertyIdMap.set(p.key, id);
+      const newTeamMembers: TeamMember[] = sample.teamMembers.map((m) => {
+        const id = generateSafeDocId('member');
+        const clean = sanitizeTeamMemberInput(m.data);
+        teamMemberIdMap.set(m.key, { id, name: clean.name });
         return {
           id,
           ownerId: 'local_device',
-          ...sanitizePropertyInput(p.data),
+          ...clean,
+          createdAtMs: now,
+          updatedAtMs: now,
+          isLocalOnly: true,
+        };
+      });
+      const newProperties: Property[] = sample.properties.map((p) => {
+        const id = generateSafeDocId('prop');
+        propertyIdMap.set(p.key, id);
+        const recMember = p.recordedByKey ? teamMemberIdMap.get(p.recordedByKey) : undefined;
+        return {
+          id,
+          ownerId: 'local_device',
+          ...sanitizePropertyInput({
+            ...p.data,
+            recordedBy: recMember?.name ?? p.data.recordedBy,
+            recordedByMemberId: recMember?.id ?? '',
+          }),
           createdAtMs: now,
           updatedAtMs: now,
           isLocalOnly: true,
@@ -1047,6 +1125,7 @@ export function useCrmStore() {
       });
       updateLocal((prev) => ({
         ...prev,
+        teamMembers: [...newTeamMembers, ...prev.teamMembers],
         customers: [...newCustomers, ...prev.customers],
         properties: [...newProperties, ...prev.properties],
         followups: [...newFollowups, ...prev.followups].sort((a, b) =>
@@ -1059,12 +1138,37 @@ export function useCrmStore() {
     // Cloud batch write (uses existsAfter/getAfter in firestore.rules so atomic batch succeeds!)
     await executeFirestoreWrite(OperationType.WRITE, 'batch/sample', async () => {
       const batch = writeBatch(db);
+      if (isAdmin) {
+        for (const m of sample.teamMembers) {
+          const id = generateSafeDocId('member');
+          const clean = sanitizeTeamMemberInput(m.data);
+          teamMemberIdMap.set(m.key, { id, name: clean.name });
+          batch.set(doc(db, 'team_members', id), {
+            ownerId: uid,
+            ...clean,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          batch.set(doc(db, 'team_directory', id), {
+            ownerId: uid,
+            name: clean.name,
+            role: clean.role,
+            status: clean.status,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
       for (const p of sample.properties) {
         const id = generateSafeDocId('prop');
         propertyIdMap.set(p.key, id);
+        const recMember = p.recordedByKey ? teamMemberIdMap.get(p.recordedByKey) : undefined;
         batch.set(doc(db, 'properties', id), {
           ownerId: uid,
-          ...sanitizePropertyInput(p.data),
+          ...sanitizePropertyInput({
+            ...p.data,
+            recordedBy: recMember?.name ?? p.data.recordedBy,
+            recordedByMemberId: recMember?.id ?? '',
+          }),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -1098,7 +1202,7 @@ export function useCrmStore() {
       }
       await batch.commit();
     });
-  }, [uid, updateLocal, executeFirestoreWrite]);
+  }, [uid, isAdmin, updateLocal, executeFirestoreWrite]);
 
   // Migrate local offline records collected prior to login into Cloud Firestore
   const syncLocalToCloud = useCallback(async () => {
@@ -1109,12 +1213,33 @@ export function useCrmStore() {
       const validCustomerIds = new Set<string>();
       const validPropertyIds = new Set<string>();
 
+      if (isAdmin) {
+        for (const m of localStore.teamMembers) {
+          const clean = sanitizeTeamMemberInput(m);
+          batch.set(doc(db, 'team_members', m.id), {
+            ownerId: uid,
+            ...clean,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          batch.set(doc(db, 'team_directory', m.id), {
+            ownerId: uid,
+            name: clean.name,
+            role: clean.role,
+            status: clean.status,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
       for (const p of localStore.properties) {
         const id = p.id;
         validPropertyIds.add(id);
+        const sanitizedProp = sanitizePropertyInput(p);
         batch.set(doc(db, 'properties', id), {
           ownerId: uid,
-          ...sanitizePropertyInput(p),
+          ...sanitizedProp,
+          propertyCode: sanitizedProp.propertyCode || id.toUpperCase().slice(0, FIELD_LIMITS.PROPERTY_CODE_MAX),
+          ward: sanitizedProp.ward || '-',
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -1146,7 +1271,7 @@ export function useCrmStore() {
         customers: [],
         properties: [],
         followups: [],
-        teamMembers: prev.teamMembers,
+        teamMembers: isAdmin ? [] : prev.teamMembers,
       }));
       setLastSyncedAt(Date.now());
     } catch (err) {
@@ -1158,7 +1283,7 @@ export function useCrmStore() {
     } finally {
       setIsSyncingLocal(false);
     }
-  }, [uid, localDraftCount, localStore, updateLocal]);
+  }, [uid, isAdmin, localDraftCount, localStore, updateLocal]);
 
   const toggleOfflineSimulation = useCallback(async () => {
     const nextSimulatedOffline = !simulatedOffline;
@@ -1249,14 +1374,23 @@ export function useCrmStore() {
       }
 
       const path = `team_members/${id}`;
-      await executeFirestoreWrite(OperationType.CREATE, path, () =>
-        setDoc(doc(db, 'team_members', id), {
+      await executeFirestoreWrite(OperationType.CREATE, path, async () => {
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'team_members', id), {
           ownerId: uid,
           ...clean,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-        })
-      );
+        });
+        batch.set(doc(db, 'team_directory', id), {
+          ownerId: uid,
+          name: clean.name,
+          role: clean.role,
+          status: clean.status,
+          updatedAt: serverTimestamp(),
+        });
+        await batch.commit();
+      });
 
       return {
         id,
@@ -1282,15 +1416,26 @@ export function useCrmStore() {
         }));
         return;
       }
+      const existingMember = cloudTeamMembers.find((m) => m.id === id);
+      const ownerIdForDir = existingMember?.ownerId || uid;
       const path = `team_members/${id}`;
-      await executeFirestoreWrite(OperationType.UPDATE, path, () =>
-        updateDoc(doc(db, 'team_members', id), {
+      await executeFirestoreWrite(OperationType.UPDATE, path, async () => {
+        const batch = writeBatch(db);
+        batch.update(doc(db, 'team_members', id), {
           ...clean,
           updatedAt: serverTimestamp(),
-        })
-      );
+        });
+        batch.set(doc(db, 'team_directory', id), {
+          ownerId: ownerIdForDir,
+          name: clean.name,
+          role: clean.role,
+          status: clean.status,
+          updatedAt: serverTimestamp(),
+        });
+        await batch.commit();
+      });
     },
-    [uid, updateLocal, executeFirestoreWrite]
+    [uid, cloudTeamMembers, updateLocal, executeFirestoreWrite]
   );
 
   const toggleTeamMemberStatus = useCallback(
@@ -1304,16 +1449,28 @@ export function useCrmStore() {
         }));
         return;
       }
+      const existingMember = cloudTeamMembers.find((m) => m.id === id);
       const path = `team_members/${id}`;
-      await executeFirestoreWrite(OperationType.UPDATE, path, () =>
-        updateDoc(doc(db, 'team_members', id), {
+      await executeFirestoreWrite(OperationType.UPDATE, path, async () => {
+        const batch = writeBatch(db);
+        batch.update(doc(db, 'team_members', id), {
           status,
           role,
           updatedAt: serverTimestamp(),
-        })
-      );
+        });
+        if (existingMember) {
+          batch.set(doc(db, 'team_directory', id), {
+            ownerId: existingMember.ownerId || uid,
+            name: existingMember.name,
+            role,
+            status,
+            updatedAt: serverTimestamp(),
+          });
+        }
+        await batch.commit();
+      });
     },
-    [uid, updateLocal, executeFirestoreWrite]
+    [uid, cloudTeamMembers, updateLocal, executeFirestoreWrite]
   );
 
   const deleteTeamMember = useCallback(
@@ -1326,9 +1483,12 @@ export function useCrmStore() {
         return;
       }
       const path = `team_members/${id}`;
-      await executeFirestoreWrite(OperationType.DELETE, path, () =>
-        deleteDoc(doc(db, 'team_members', id))
-      );
+      await executeFirestoreWrite(OperationType.DELETE, path, async () => {
+        const batch = writeBatch(db);
+        batch.delete(doc(db, 'team_members', id));
+        batch.delete(doc(db, 'team_directory', id));
+        await batch.commit();
+      });
     },
     [uid, updateLocal, executeFirestoreWrite]
   );

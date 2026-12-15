@@ -74,11 +74,11 @@
         },
         "clientType": {
           "type": "string",
-          "enum": ["buyer", "tenant", "owner", "investor"]
+          "enum": ["buyer", "tenant", "owner", "investor", "agent"]
         },
         "stage": {
           "type": "string",
-          "enum": ["new", "contacted", "site_visit", "negotiation", "closed_won", "lost"]
+          "enum": ["new", "contacted", "site_visit", "negotiation", "closed_won", "co_broker", "lost"]
         },
         "budgetLakhs": {
           "type": "number"
@@ -153,6 +153,11 @@
           "minLength": 1,
           "maxLength": 140
         },
+        "propertyCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
         "propertyType": {
           "type": "string",
           "enum": ["condo", "villa", "land", "apartment", "commercial"]
@@ -173,6 +178,11 @@
           "type": "number"
         },
         "township": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ward": {
           "type": "string",
           "minLength": 1,
           "maxLength": 80
@@ -214,6 +224,16 @@
           "minLength": 0,
           "maxLength": 1500
         },
+        "recordedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "recordedByMemberId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
         "latitude": {
           "type": "number"
         },
@@ -240,10 +260,12 @@
       "required": [
         "ownerId",
         "title",
+        "propertyCode",
         "propertyType",
         "listingMode",
         "priceLakhs",
         "township",
+        "ward",
         "areaSize",
         "bedrooms",
         "sellerName",
@@ -430,6 +452,37 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "TeamDirectoryEntry": {
+      "title": "TeamDirectoryEntry",
+      "description": "Non-PII agency staff directory entry mirrored from TeamMember so signed-in agents can select Recorded By strictly from the roster without exposing phone/email PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "agent"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "role", "status", "updatedAt"]
     }
   },
   "firestore": {
@@ -443,7 +496,11 @@
     },
     "/team_members/{memberId}": {
       "schema": { "$ref": "#/entities/TeamMember" },
-      "description": "Agency staff and agent roster managed exclusively by Admins."
+      "description": "Agency staff and agent roster (with PII contacts) managed exclusively by Admins."
+    },
+    "/team_directory/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamDirectoryEntry" },
+      "description": "Non-PII split collection of active team/agent names readable by signed-in users for roster-linked selection."
     },
     "/customers/{customerId}": {
       "schema": { "$ref": "#/entities/Customer" },

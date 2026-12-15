@@ -98,6 +98,19 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidTeamDirectoryEntry(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'role', 'status', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'name', 'role', 'status', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.role in ['admin', 'agent']
+      && data.status in ['active', 'inactive']
+      && data.updatedAt is timestamp;
+    }
+
     function isValidCustomer(data) {
       return data.keys().hasAll([
         'ownerId', 'name', 'phone', 'secondaryContact', 'clientType', 'stage',
@@ -114,8 +127,8 @@ service cloud.firestore {
       && data.phone is string && data.phone.size() >= 3 && data.phone.size() <= 32
       && (!('email' in data) || (data.email is string && data.email.size() <= 120))
       && data.secondaryContact is string && data.secondaryContact.size() <= 80
-      && data.clientType in ['buyer', 'tenant', 'owner', 'investor']
-      && data.stage in ['new', 'contacted', 'site_visit', 'negotiation', 'closed_won', 'lost']
+      && data.clientType in ['buyer', 'tenant', 'owner', 'investor', 'agent']
+      && data.stage in ['new', 'contacted', 'site_visit', 'negotiation', 'closed_won', 'co_broker', 'lost']
       && (data.budgetLakhs is int || data.budgetLakhs is float) && data.budgetLakhs >= 0 && data.budgetLakhs <= 10000000
       && data.preferredTownship is string && data.preferredTownship.size() <= 80
       && (!('ward' in data) || (data.ward is string && data.ward.size() <= 80))
@@ -134,20 +147,22 @@ service cloud.firestore {
         'status', 'description', 'latitude', 'longitude', 'mapAddress', 'photoCount',
         'createdAt', 'updatedAt'
       ]) && data.keys().hasOnly([
-        'ownerId', 'title', 'propertyType', 'landType', 'facing', 'listingMode', 'priceLakhs',
-        'township', 'areaSize', 'squareFeet', 'pricePerSqft', 'bedrooms', 'sellerName', 'sellerPhone',
-        'status', 'description', 'latitude', 'longitude', 'mapAddress', 'photoCount',
+        'ownerId', 'title', 'propertyCode', 'propertyType', 'landType', 'facing', 'listingMode', 'priceLakhs',
+        'township', 'ward', 'areaSize', 'squareFeet', 'pricePerSqft', 'bedrooms', 'sellerName', 'sellerPhone',
+        'status', 'description', 'recordedBy', 'recordedByMemberId', 'latitude', 'longitude', 'mapAddress', 'photoCount',
         'createdAt', 'updatedAt'
       ])
       && isValidId(data.ownerId)
       && (data.ownerId == request.auth.uid || isAdmin())
       && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && (!('propertyCode' in data) || (data.propertyCode is string && data.propertyCode.size() <= 60))
       && data.propertyType in ['condo', 'villa', 'land', 'apartment', 'commercial']
       && (!('landType' in data) || (data.landType is string && data.landType in ['', 'grant', 'grant_owner_name', 'permit', 'village_land', 'freehold', 'farmland', 'other']))
       && (!('facing' in data) || (data.facing is string && data.facing in ['', 'east', 'west', 'south', 'north']))
       && data.listingMode in ['sale', 'rent']
       && (data.priceLakhs is int || data.priceLakhs is float) && data.priceLakhs >= 0 && data.priceLakhs <= 10000000
       && data.township is string && data.township.size() >= 1 && data.township.size() <= 80
+      && (!('ward' in data) || (data.ward is string && data.ward.size() <= 80))
       && data.areaSize is string && data.areaSize.size() <= 60
       && (!('squareFeet' in data) || (data.squareFeet is string && data.squareFeet.size() <= 120) || ((data.squareFeet is int || data.squareFeet is float) && data.squareFeet >= 0))
       && (!('pricePerSqft' in data) || (data.pricePerSqft is string && data.pricePerSqft.size() <= 120) || ((data.pricePerSqft is int || data.pricePerSqft is float) && data.pricePerSqft >= 0))
@@ -156,6 +171,8 @@ service cloud.firestore {
       && data.sellerPhone is string && data.sellerPhone.size() <= 32
       && data.status in ['available', 'reserved', 'sold']
       && data.description is string && data.description.size() <= 1500
+      && (!('recordedBy' in data) || (data.recordedBy is string && data.recordedBy.size() <= 120))
+      && (!('recordedByMemberId' in data) || (data.recordedByMemberId is string && (data.recordedByMemberId == '' || isValidId(data.recordedByMemberId))))
       && (data.latitude is int || data.latitude is float) && data.latitude >= -90 && data.latitude <= 90
       && (data.longitude is int || data.longitude is float) && data.longitude >= -180 && data.longitude <= 180
       && data.mapAddress is string && data.mapAddress.size() <= 240
@@ -268,6 +285,30 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(memberId);
     }
 
+    // --- Collection: /team_directory/{memberId} (Non-PII Split Collection for Roster Selection) ---
+    match /team_directory/{memberId} {
+      allow get: if isSignedIn() && isValidId(memberId) && (existing().status == 'active' || isAdmin());
+      allow list: if isSignedIn() && (existing().status == 'active' || isAdmin());
+      allow create: if isAdmin()
+        && isValidId(memberId)
+        && isValidTeamDirectoryEntry(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(memberId)
+        && isValidTeamDirectoryEntry(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Toggle active/inactive status or role
+          incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status', 'updatedAt'])
+          ||
+          // Action: Update roster display entry
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'status', 'updatedAt'])
+        );
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
     // --- Collection: /customers/{customerId} ---
     match /customers/{customerId} {
       allow get: if isSignedIn() && isValidId(customerId) && isRecordOwnerOrAdmin(existing().ownerId);
@@ -305,6 +346,14 @@ service cloud.firestore {
       allow create: if isVerifiedUser()
         && isValidId(propertyId)
         && isValidProperty(incoming())
+        && 'propertyCode' in incoming()
+        && incoming().propertyCode is string
+        && incoming().propertyCode.size() >= 1
+        && incoming().propertyCode.size() <= 60
+        && 'ward' in incoming()
+        && incoming().ward is string
+        && incoming().ward.size() >= 1
+        && incoming().ward.size() <= 80
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser()
@@ -323,11 +372,21 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly(['latitude', 'longitude', 'mapAddress', 'photoCount', 'updatedAt'])
           ||
           // Action: Full property listing edit
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'title', 'propertyType', 'landType', 'facing', 'listingMode', 'priceLakhs',
-            'township', 'areaSize', 'squareFeet', 'pricePerSqft', 'bedrooms', 'sellerName', 'sellerPhone',
-            'status', 'description', 'latitude', 'longitude', 'mapAddress', 'photoCount', 'updatedAt'
-          ])
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'propertyCode', 'propertyType', 'landType', 'facing', 'listingMode', 'priceLakhs',
+              'township', 'ward', 'areaSize', 'squareFeet', 'pricePerSqft', 'bedrooms', 'sellerName', 'sellerPhone',
+              'status', 'description', 'recordedBy', 'recordedByMemberId', 'latitude', 'longitude', 'mapAddress', 'photoCount', 'updatedAt'
+            ])
+            && 'propertyCode' in incoming()
+            && incoming().propertyCode is string
+            && incoming().propertyCode.size() >= 1
+            && incoming().propertyCode.size() <= 60
+            && 'ward' in incoming()
+            && incoming().ward is string
+            && incoming().ward.size() >= 1
+            && incoming().ward.size() <= 80
+          )
         );
       allow delete: if isVerifiedUser() && isValidId(propertyId) && isRecordOwnerOrAdmin(existing().ownerId);
     }

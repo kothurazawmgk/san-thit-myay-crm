@@ -51,6 +51,7 @@ const STAGE_TEXT_COLOR: Record<LeadStage, string> = {
   site_visit: 'text-indigo-700',
   negotiation: 'text-amber-700',
   closed_won: 'text-emerald-700',
+  co_broker: 'text-teal-700',
   lost: 'text-slate-400',
 };
 

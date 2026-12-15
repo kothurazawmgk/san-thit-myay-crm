@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { UserPlus, X } from 'lucide-react';
 import {
   COPY,
   FACING_LABELS,
@@ -8,6 +8,7 @@ import {
   MYANMAR_TOWNSHIPS,
   PROPERTY_STATUS_LABELS,
   PROPERTY_TYPE_LABELS,
+  TEAM_ROLE_LABELS,
 } from '../lib/i18n';
 import type { StoredPropertyPhoto } from '../lib/photoStore';
 import {
@@ -19,7 +20,7 @@ import {
   PROPERTY_STATUSES,
   validatePropertyInput,
 } from '../lib/validation';
-import type { Language, Property, PropertyInput } from '../types/crm';
+import type { Language, Property, PropertyInput, TeamMember } from '../types/crm';
 import { CameraCapturePanel } from './CameraCapturePanel';
 import { PropertyLocationPicker } from './PropertyMapView';
 
@@ -29,6 +30,9 @@ interface PropertyModalProps {
   isOnline: boolean;
   initialProperty: Property | null;
   initialPhotos: StoredPropertyPhoto[];
+  teamMembers: TeamMember[];
+  canManageTeam: boolean;
+  onOpenTeamRoster: () => void;
   onClose: () => void;
   onSubmit: (data: PropertyInput, photos: StoredPropertyPhoto[]) => Promise<void>;
 }
@@ -36,12 +40,14 @@ interface PropertyModalProps {
 function emptyPropertyForm(): PropertyInput {
   return {
     title: '',
+    propertyCode: '',
     propertyType: 'condo',
     landType: '',
     facing: '',
     listingMode: 'sale',
     priceLakhs: 0,
     township: '',
+    ward: '',
     areaSize: '',
     squareFeet: '',
     pricePerSqft: '',
@@ -50,6 +56,8 @@ function emptyPropertyForm(): PropertyInput {
     sellerPhone: '',
     status: 'available',
     description: '',
+    recordedBy: '',
+    recordedByMemberId: '',
     latitude: 0,
     longitude: 0,
     mapAddress: '',
@@ -63,6 +71,9 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
   isOnline,
   initialProperty,
   initialPhotos,
+  teamMembers,
+  canManageTeam,
+  onOpenTeamRoster,
   onClose,
   onSubmit,
 }) => {
@@ -72,18 +83,35 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const activeTeamMembers = useMemo(
+    () => teamMembers.filter((m) => m.status === 'active'),
+    [teamMembers]
+  );
+
   useEffect(() => {
     if (!open) return;
     setError(null);
     if (initialProperty) {
+      const matchedMember =
+        activeTeamMembers.find(
+          (m) => initialProperty.recordedByMemberId && m.id === initialProperty.recordedByMemberId
+        ) ??
+        activeTeamMembers.find(
+          (m) =>
+            initialProperty.recordedBy &&
+            m.name.trim().toLowerCase() === initialProperty.recordedBy.trim().toLowerCase()
+        );
+
       setForm({
         title: initialProperty.title,
+        propertyCode: initialProperty.propertyCode ?? '',
         propertyType: initialProperty.propertyType,
         landType: initialProperty.landType ?? '',
         facing: initialProperty.facing ?? '',
         listingMode: initialProperty.listingMode,
         priceLakhs: initialProperty.priceLakhs,
         township: initialProperty.township,
+        ward: initialProperty.ward ?? '',
         areaSize: initialProperty.areaSize,
         squareFeet: initialProperty.squareFeet ? String(initialProperty.squareFeet) : '',
         pricePerSqft: initialProperty.pricePerSqft ? String(initialProperty.pricePerSqft) : '',
@@ -92,6 +120,8 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
         sellerPhone: initialProperty.sellerPhone,
         status: initialProperty.status,
         description: initialProperty.description,
+        recordedBy: matchedMember ? matchedMember.name : '',
+        recordedByMemberId: matchedMember ? matchedMember.id : '',
         latitude: Number(initialProperty.latitude ?? 0),
         longitude: Number(initialProperty.longitude ?? 0),
         mapAddress: initialProperty.mapAddress ?? '',
@@ -99,10 +129,15 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
       });
       setPhotos(initialPhotos);
     } else {
-      setForm(emptyPropertyForm());
+      const defaultMember = activeTeamMembers.length === 1 ? activeTeamMembers[0] : null;
+      setForm({
+        ...emptyPropertyForm(),
+        recordedBy: defaultMember ? defaultMember.name : '',
+        recordedByMemberId: defaultMember ? defaultMember.id : '',
+      });
       setPhotos([]);
     }
-  }, [open, initialProperty, initialPhotos]);
+  }, [open, initialProperty, initialPhotos, activeTeamMembers]);
 
   if (!open) return null;
 
@@ -110,12 +145,40 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
     e.preventDefault();
     const errCode = validatePropertyInput(form);
     if (errCode) {
-      setError(errCode === 'TITLE_REQUIRED' ? t.validationTitle : t.validationTownship);
+      setError(
+        errCode === 'TITLE_REQUIRED'
+          ? t.validationTitle
+          : errCode === 'PROPERTY_CODE_REQUIRED'
+          ? t.validationPropertyCode
+          : errCode === 'TOWNSHIP_REQUIRED'
+          ? t.validationTownship
+          : t.validationWard
+      );
       return;
     }
+
+    if (activeTeamMembers.length === 0) {
+      setError(t.validationRecordedByNoRoster);
+      return;
+    }
+
+    const selectedMember = activeTeamMembers.find((m) => m.id === form.recordedByMemberId);
+    if (!selectedMember) {
+      setError(t.validationRecordedBy);
+      return;
+    }
+
     setSaving(true);
     try {
-      await onSubmit({ ...form, photoCount: photos.length }, photos);
+      await onSubmit(
+        {
+          ...form,
+          recordedBy: selectedMember.name,
+          recordedByMemberId: selectedMember.id,
+          photoCount: photos.length,
+        },
+        photos
+      );
       onClose();
     } finally {
       setSaving(false);
@@ -151,21 +214,36 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
             <CameraCapturePanel lang={lang} photos={photos} onChange={setPhotos} />
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-700">{t.fieldPropTitle} *</label>
-            <input
-              type="text"
-              required
-              maxLength={FIELD_LIMITS.PROPERTY_TITLE_MAX}
-              value={form.title}
-              onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-              placeholder={
-                lang === 'my'
-                  ? 'ဥပမာ - ဗဟန်း ရွှေတောင်ကြား 3BR ကွန်ဒို'
-                  : 'e.g., Bahan Golden Valley 3BR Condo'
-              }
-              className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-600"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="space-y-1 sm:col-span-2">
+              <label className="text-xs font-medium text-slate-700">{t.fieldPropTitleWithId}</label>
+              <input
+                type="text"
+                required
+                maxLength={FIELD_LIMITS.PROPERTY_TITLE_MAX}
+                value={form.title}
+                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                placeholder={
+                  lang === 'my'
+                    ? 'ဥပမာ - STM-001 ဗဟန်း ရွှေတောင်ကြား 3BR ကွန်ဒို'
+                    : 'e.g., STM-001 Bahan Golden Valley 3BR Condo'
+                }
+                className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-600"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-slate-700">{t.fieldPropertyCode} *</label>
+              <input
+                type="text"
+                required
+                maxLength={FIELD_LIMITS.PROPERTY_CODE_MAX}
+                value={form.propertyCode}
+                onChange={(e) => setForm((f) => ({ ...f, propertyCode: e.target.value }))}
+                placeholder={lang === 'my' ? 'ဥပမာ - STM-001' : 'e.g., STM-001'}
+                className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-600"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -266,7 +344,7 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1">
               <label className="text-xs font-medium text-slate-700">{t.fieldPrice}</label>
               <input
@@ -300,6 +378,19 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
                   <option key={tw} value={tw} />
                 ))}
               </datalist>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-slate-700">{t.fieldWard} *</label>
+              <input
+                type="text"
+                required
+                maxLength={FIELD_LIMITS.WARD_MAX}
+                value={form.ward}
+                onChange={(e) => setForm((f) => ({ ...f, ward: e.target.value }))}
+                placeholder={lang === 'my' ? 'ဥပမာ - ၃၅ ရပ်ကွက်' : 'e.g., Ward 35'}
+                className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-600"
+              />
             </div>
           </div>
 
@@ -443,6 +534,66 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-600 resize-none"
             />
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-medium text-slate-700">{t.fieldRecordedBy} *</label>
+              {canManageTeam && activeTeamMembers.length > 0 && (
+                <button
+                  type="button"
+                  onClick={onOpenTeamRoster}
+                  className="text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer"
+                >
+                  {t.manageTeamRoster}
+                </button>
+              )}
+            </div>
+
+            {activeTeamMembers.length > 0 ? (
+              <>
+                <select
+                  required
+                  value={form.recordedByMemberId}
+                  onChange={(e) => {
+                    const memberId = e.target.value;
+                    const member = activeTeamMembers.find((m) => m.id === memberId);
+                    setForm((f) => ({
+                      ...f,
+                      recordedByMemberId: member ? member.id : '',
+                      recordedBy: member ? member.name : '',
+                    }));
+                  }}
+                  className="w-full min-h-[44px] px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-600"
+                >
+                  <option value="">{t.recordedByNone}</option>
+                  {activeTeamMembers.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name} — {TEAM_ROLE_LABELS[member.role][lang]}
+                    </option>
+                  ))}
+                </select>
+                {initialProperty?.recordedBy && !form.recordedByMemberId && (
+                  <p className="text-[11px] text-amber-700">
+                    {t.recordedByPreviousNote}: {initialProperty.recordedBy}
+                  </p>
+                )}
+              </>
+            ) : (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
+                <p className="text-xs text-amber-900 leading-relaxed">{t.recordedByNoRoster}</p>
+                {canManageTeam && (
+                  <button
+                    type="button"
+                    onClick={onOpenTeamRoster}
+                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-medium hover:bg-emerald-800 transition-colors cursor-pointer"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>{t.goToTeamRoster}</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="pt-2 flex items-center justify-end gap-2">
