@@ -106,7 +106,7 @@ export const FollowupsView: React.FC<FollowupsViewProps> = ({
     <div className="space-y-5">
       {/* Segmented Filter Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto max-w-full">
+        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl overflow-x-auto max-w-full">
           {tabs.map((tab) => (
             <button
               key={tab.key}
@@ -114,8 +114,8 @@ export const FollowupsView: React.FC<FollowupsViewProps> = ({
               onClick={() => setFilter(tab.key)}
               className={`px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 filter === tab.key
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {tab.label} ({tab.count})
@@ -135,21 +135,28 @@ export const FollowupsView: React.FC<FollowupsViewProps> = ({
       </div>
 
       {/* List Container */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
         {loading ? (
           <div className="p-5 space-y-3">
             {[1, 2, 3].map((n) => (
-              <div key={n} className="h-16 rounded-xl bg-slate-100 animate-pulse" />
+              <div
+                key={n}
+                className="h-16 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"
+              />
             ))}
           </div>
         ) : filtered.length === 0 ? (
           <div className="px-6 py-12 text-center space-y-3">
-            <CalendarClock className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="text-base font-semibold text-slate-800">{t.noFollowupsTitle}</p>
-            <p className="text-sm text-slate-500 max-w-md mx-auto">{t.noFollowupsDesc}</p>
+            <CalendarClock className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
+            <p className="text-base font-semibold text-slate-800 dark:text-slate-100">
+              {t.noFollowupsTitle}
+            </p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+              {t.noFollowupsDesc}
+            </p>
           </div>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {filtered.map((item) => {
               const customer = customerMap.get(item.customerId);
               const property = item.propertyId ? propertyMap.get(item.propertyId) : undefined;
@@ -165,44 +172,46 @@ export const FollowupsView: React.FC<FollowupsViewProps> = ({
                         <button
                           type="button"
                           onClick={() => customer && onSelectCustomer(customer)}
-                          className="text-sm font-semibold text-slate-900 hover:text-emerald-700 transition-colors cursor-pointer"
+                          className="text-sm font-semibold text-slate-900 dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer"
                         >
                           {item.customerName}
                         </button>
-                        <span className="text-slate-300" aria-hidden="true">·</span>
+                        <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                         <span
                           className={`font-mono font-medium tabular-nums ${
                             isOverdue
-                              ? 'text-rose-700'
+                              ? 'text-rose-700 dark:text-rose-400'
                               : isToday
-                              ? 'text-amber-700'
+                              ? 'text-amber-700 dark:text-amber-400'
                               : item.status === 'completed'
-                              ? 'text-emerald-700'
-                              : 'text-slate-600'
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : 'text-slate-600 dark:text-slate-300'
                           }`}
                         >
                           {item.dueDate}
                         </span>
-                        <span className="text-slate-300" aria-hidden="true">·</span>
-                        <span className="text-slate-600">{CHANNEL_LABELS[item.channel][lang]}</span>
-                        <span className="text-slate-300" aria-hidden="true">·</span>
+                        <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                        <span className="text-slate-600 dark:text-slate-300">
+                          {CHANNEL_LABELS[item.channel][lang]}
+                        </span>
+                        <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                         <span
                           className={`font-medium ${
                             item.status === 'completed'
-                              ? 'text-emerald-700'
+                              ? 'text-emerald-700 dark:text-emerald-400'
                               : item.status === 'cancelled'
-                              ? 'text-slate-400'
+                              ? 'text-slate-400 dark:text-slate-500'
                               : isOverdue
-                              ? 'text-rose-700'
-                              : 'text-amber-700'
+                              ? 'text-rose-700 dark:text-rose-400'
+                              : 'text-amber-700 dark:text-amber-400'
                           }`}
                         >
                           {isOverdue ? t.overdue : FOLLOWUP_STATUS_LABELS[item.status][lang]}
                         </span>
                         {item.hasPendingWrites && (
                           <>
-                            <span className="text-slate-300" aria-hidden="true">·</span>
-                            <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
+                            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-medium">
                               <Clock className="w-3 h-3" />
                               {t.syncPending}
                             </span>
@@ -210,16 +219,18 @@ export const FollowupsView: React.FC<FollowupsViewProps> = ({
                         )}
                       </div>
 
-                      <p className="text-sm text-slate-800 leading-relaxed">{item.summary}</p>
+                      <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                        {item.summary}
+                      </p>
 
                       {property && (
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           {property.title} ({property.township})
                         </p>
                       )}
 
                       {item.outcomeNote && (
-                        <p className="text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
+                        <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/80 rounded-lg px-3 py-2">
                           {item.outcomeNote}
                         </p>
                       )}
@@ -230,7 +241,7 @@ export const FollowupsView: React.FC<FollowupsViewProps> = ({
                       {customer?.phone && (
                         <a
                           href={`tel:${customer.phone.replace(/[^0-9+]/g, '')}`}
-                          className="min-h-[40px] px-3 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
+                          className="min-h-[40px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
                         >
                           <Phone className="w-3.5 h-3.5" />
                           <span>{t.callNow}</span>
@@ -258,14 +269,14 @@ export const FollowupsView: React.FC<FollowupsViewProps> = ({
                               setActiveRescheduleId(activeRescheduleId === item.id ? null : item.id);
                               setNewDate(addDaysISO(1));
                             }}
-                            className="min-h-[40px] px-3 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium whitespace-nowrap cursor-pointer"
+                            className="min-h-[40px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium whitespace-nowrap cursor-pointer"
                           >
                             {t.reschedule}
                           </button>
                         </>
                       ) : (
                         <span
-                          className="inline-flex items-center gap-1 text-xs text-slate-400 px-2"
+                          className="inline-flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500 px-2"
                           title={t.lockedFollowupNote}
                         >
                           <Lock className="w-3.5 h-3.5" />
@@ -275,7 +286,7 @@ export const FollowupsView: React.FC<FollowupsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => void onDeleteFollowup(item.id)}
-                        className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                        className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-slate-400 dark:text-slate-500 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
                         aria-label={t.delete}
                       >
                         <Trash2 className="w-4 h-4" />
@@ -285,14 +296,14 @@ export const FollowupsView: React.FC<FollowupsViewProps> = ({
 
                   {/* Inline Complete / Cancel Bar */}
                   {activeCompleteId === item.id && !isLocked && (
-                    <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row gap-2">
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-2">
                       <input
                         type="text"
                         value={outcomeNote}
                         onChange={(e) => setOutcomeNote(e.target.value)}
                         placeholder={t.outcomePlaceholder}
                         maxLength={800}
-                        className="flex-1 min-h-[42px] px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-600"
+                        className="flex-1 min-h-[42px] px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-500"
                       />
                       <div className="flex items-center gap-2 shrink-0">
                         <button
@@ -311,7 +322,7 @@ export const FollowupsView: React.FC<FollowupsViewProps> = ({
                             await onCancelFollowup(item.id, outcomeNote);
                             setActiveCompleteId(null);
                           }}
-                          className="min-h-[42px] px-3 rounded-xl border border-slate-200 text-slate-600 text-xs font-medium hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                          className="min-h-[42px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
                         >
                           {t.cancel}
                         </button>
@@ -321,12 +332,12 @@ export const FollowupsView: React.FC<FollowupsViewProps> = ({
 
                   {/* Inline Reschedule Bar */}
                   {activeRescheduleId === item.id && !isLocked && (
-                    <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
                       <input
                         type="date"
                         value={newDate}
                         onChange={(e) => setNewDate(e.target.value)}
-                        className="min-h-[42px] px-3.5 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-600"
+                        className="min-h-[42px] px-3.5 py-2 text-sm font-mono bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-500"
                       />
                       <button
                         type="button"
@@ -335,14 +346,14 @@ export const FollowupsView: React.FC<FollowupsViewProps> = ({
                           await onRescheduleFollowup(item.id, newDate);
                           setActiveRescheduleId(null);
                         }}
-                        className="min-h-[42px] px-4 rounded-xl bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 cursor-pointer"
+                        className="min-h-[42px] px-4 rounded-xl bg-slate-900 dark:bg-emerald-700 text-white text-xs font-medium hover:bg-slate-800 dark:hover:bg-emerald-600 cursor-pointer"
                       >
                         {t.save}
                       </button>
                       <button
                         type="button"
                         onClick={() => setActiveRescheduleId(null)}
-                        className="min-h-[42px] px-3 rounded-xl border border-slate-200 text-slate-600 text-xs font-medium cursor-pointer"
+                        className="min-h-[42px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                       >
                         {t.cancel}
                       </button>

@@ -229,11 +229,11 @@ export const PropertyMapView: React.FC<PropertyMapViewProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {/* Interactive Map Canvas (8 cols) */}
-      <div className="lg:col-span-8 bg-white border border-slate-200 rounded-2xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs text-slate-600">
+      <div className="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs text-slate-600 dark:text-slate-300">
             {pinningProperty ? (
-              <span className="font-semibold text-emerald-700">
+              <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                 {lang === 'my'
                   ? `Map ပေါ်တွင် နှိပ်ပြီး "${pinningProperty.title}" အတွက် Pin ချပါ`
                   : `Tap anywhere on the map to drop pin for "${pinningProperty.title}"`}
@@ -250,7 +250,7 @@ export const PropertyMapView: React.FC<PropertyMapViewProps> = ({
             <button
               type="button"
               onClick={() => setPinningPropertyId(null)}
-              className="text-xs font-medium text-slate-600 hover:text-slate-900 underline cursor-pointer"
+              className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white underline cursor-pointer"
             >
               {COPY[lang].cancel}
             </button>
@@ -258,15 +258,15 @@ export const PropertyMapView: React.FC<PropertyMapViewProps> = ({
         </div>
 
         {gpsStatus && (
-          <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 text-xs text-slate-700">
+          <div className="px-4 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-100 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-200">
             {gpsStatus}
           </div>
         )}
 
         {!isOnline || !MAPS_API_KEY ? (
-          <div className="h-[400px] lg:h-[520px] bg-slate-50 flex flex-col items-center justify-center p-6 text-center space-y-3">
-            <WifiOff className="w-8 h-8 text-amber-600" />
-            <p className="text-sm font-semibold text-slate-800">
+          <div className="h-[400px] lg:h-[520px] bg-slate-50 dark:bg-slate-950/60 flex flex-col items-center justify-center p-6 text-center space-y-3">
+            <WifiOff className="w-8 h-8 text-amber-600 dark:text-amber-400" />
+            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
               {!isOnline
                 ? lang === 'my'
                   ? 'Offline ဖြစ်နေသောကြောင့် Map Tiles မပြနိုင်သေးပါ'
@@ -275,7 +275,7 @@ export const PropertyMapView: React.FC<PropertyMapViewProps> = ({
                 ? 'Google Maps API Key မတွေ့ရှိသေးပါ'
                 : 'Google Maps API key not configured'}
             </p>
-            <p className="text-xs text-slate-500 max-w-md leading-relaxed">
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md leading-relaxed">
               {lang === 'my'
                 ? 'Offline ဖြစ်နေချိန်တွင်ပင် ညာဘက်စာရင်းမှ "GPS ယူရန်" ခလုတ်ဖြင့် အိမ်တည်နေရာ Latitude/Longitude ကို ကြိုတင်သိမ်းဆည်းထားနိုင်ပြီး အွန်လိုင်းပြန်ရသည်နှင့် Map ပေါ်တွင် အလိုအလျောက် ပြသပေးပါမည်။'
                 : 'You can still capture and save live GPS coordinates offline from the property list — pins will appear automatically on Google Maps once back online.'}
@@ -317,17 +317,19 @@ export const PropertyMapView: React.FC<PropertyMapViewProps> = ({
       </div>
 
       {/* Right 4 cols: Property Location & Quick Pin List */}
-      <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl overflow-hidden">
-        <div className="px-4 py-3.5 border-b border-slate-100">
-          <h3 className="text-sm font-semibold text-slate-900">
+      <div className="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+        <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             {lang === 'my' ? 'အိမ်ခြံမြေ တည်နေရာစာရင်း' : 'Property Locations'}
           </h3>
         </div>
 
         {properties.length === 0 ? (
-          <div className="p-5 text-xs text-slate-500">{COPY[lang].noPropertiesTitle}</div>
+          <div className="p-5 text-xs text-slate-500 dark:text-slate-400">
+            {COPY[lang].noPropertiesTitle}
+          </div>
         ) : (
-          <ul className="divide-y divide-slate-100 max-h-[520px] overflow-y-auto">
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[520px] overflow-y-auto">
             {properties.map((prop) => {
               const pinned = hasCoordinates(prop);
               const photos = propertyPhotosMap[prop.id] ?? [];
@@ -337,19 +339,21 @@ export const PropertyMapView: React.FC<PropertyMapViewProps> = ({
                 <li
                   key={prop.id}
                   className={`p-4 space-y-2.5 transition-colors ${
-                    isPinTarget ? 'bg-emerald-50/70' : ''
+                    isPinTarget ? 'bg-emerald-50/70 dark:bg-emerald-950/40' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-900 truncate">{prop.title}</p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        {prop.title}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         {prop.township} · {formatLakhs(prop.priceLakhs, lang)} ·{' '}
                         {PROPERTY_STATUS_LABELS[prop.status][lang]}
                       </p>
                     </div>
                     {photos.length > 0 && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-600 shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-600 dark:text-slate-300 shrink-0">
                         <Camera className="w-3 h-3" />
                         {photos.length}
                       </span>
@@ -357,7 +361,7 @@ export const PropertyMapView: React.FC<PropertyMapViewProps> = ({
                   </div>
 
                   {pinned ? (
-                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-emerald-700">
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-emerald-700 dark:text-emerald-400">
                       <span className="truncate">
                         {prop.latitude.toFixed(5)}, {prop.longitude.toFixed(5)}
                       </span>
@@ -365,14 +369,14 @@ export const PropertyMapView: React.FC<PropertyMapViewProps> = ({
                         href={`https://www.google.com/maps/search/?api=1&query=${prop.latitude},${prop.longitude}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-slate-600 hover:text-emerald-700 shrink-0"
+                        className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 shrink-0"
                       >
                         <ExternalLink className="w-3 h-3" />
                         <span>Maps</span>
                       </a>
                     </div>
                   ) : (
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500">
                       {lang === 'my' ? 'တည်နေရာ Pin မချရသေးပါ' : 'No map pin set yet'}
                     </p>
                   )}
@@ -386,7 +390,7 @@ export const PropertyMapView: React.FC<PropertyMapViewProps> = ({
                           className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer ${
                             isPinTarget
                               ? 'bg-emerald-700 text-white'
-                              : 'border border-slate-200 text-slate-700 hover:bg-slate-50'
+                              : 'border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
                           }`}
                         >
                           <MapPin className="w-3 h-3" />
@@ -404,7 +408,7 @@ export const PropertyMapView: React.FC<PropertyMapViewProps> = ({
                       <button
                         type="button"
                         onClick={() => captureGpsForProperty(prop)}
-                        className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Crosshair className="w-3 h-3" />
                         <span>{lang === 'my' ? 'GPS ယူရန်' : 'Use GPS'}</span>
@@ -412,7 +416,7 @@ export const PropertyMapView: React.FC<PropertyMapViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onEditProperty(prop)}
-                        className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Camera className="w-3 h-3" />
                         <span>{lang === 'my' ? 'ပုံ/ပြင်' : 'Photos/Edit'}</span>
@@ -475,14 +479,14 @@ export const PropertyLocationPicker: React.FC<PropertyLocationPickerProps> = ({
   return (
     <div className="space-y-2 pt-1">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <label className="text-xs font-medium text-slate-700">
+        <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
           {lang === 'my' ? 'Map တည်နေရာ Pin (နှိပ်ပြီးရွေးနိုင်)' : 'Map Location Pin (Tap to set)'}
         </label>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleCaptureGps}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
           >
             <Crosshair className="w-3.5 h-3.5" />
             <span>{lang === 'my' ? 'လက်ရှိ GPS ယူရန်' : 'Use Current GPS'}</span>
@@ -491,7 +495,7 @@ export const PropertyLocationPicker: React.FC<PropertyLocationPickerProps> = ({
             <button
               type="button"
               onClick={() => onChange(0, 0)}
-              className="text-xs text-slate-500 hover:text-rose-700 underline cursor-pointer"
+              className="text-xs text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 underline cursor-pointer"
             >
               {lang === 'my' ? 'ဖယ်ရှား' : 'Clear'}
             </button>
@@ -499,16 +503,16 @@ export const PropertyLocationPicker: React.FC<PropertyLocationPickerProps> = ({
         </div>
       </div>
 
-      {gpsMsg && <p className="text-xs text-slate-600">{gpsMsg}</p>}
+      {gpsMsg && <p className="text-xs text-slate-600 dark:text-slate-300">{gpsMsg}</p>}
 
       {pinned && (
-        <p className="text-xs font-mono text-emerald-700 tabular-nums">
+        <p className="text-xs font-mono text-emerald-700 dark:text-emerald-400 tabular-nums">
           GPS: {latitude.toFixed(6)}, {longitude.toFixed(6)}
         </p>
       )}
 
       {isOnline && MAPS_API_KEY ? (
-        <div className="w-full h-[210px] rounded-xl overflow-hidden border border-slate-200">
+        <div className="w-full h-[210px] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
           <APIProvider
             apiKey={MAPS_API_KEY}
             libraries={['marker']}
@@ -539,7 +543,7 @@ export const PropertyLocationPicker: React.FC<PropertyLocationPickerProps> = ({
           </APIProvider>
         </div>
       ) : (
-        <div className="px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+        <div className="px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300">
           {lang === 'my'
             ? 'Offline ဖြစ်နေသော်လည်း "လက်ရှိ GPS ယူရန်" ဖြင့် တည်နေရာကို သိမ်းဆည်းထားနိုင်ပါသည်။'
             : 'Offline — you can still save coordinates using "Use Current GPS".'}

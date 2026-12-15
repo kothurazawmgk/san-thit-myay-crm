@@ -103,33 +103,39 @@ export const AboutView: React.FC<AboutViewProps> = ({ lang, brandName }) => {
   return (
     <div className="max-w-2xl space-y-6">
       {/* App Identity Card */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
             <Building2 className="w-6 h-6" />
           </div>
           <div className="space-y-1.5 min-w-0">
-            <h2 className="text-xl font-bold text-slate-900 font-display">{brandName}</h2>
-            <p className="text-sm text-slate-600 leading-relaxed">{t.aboutSubtitle}</p>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 font-display">
+              {brandName}
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              {t.aboutSubtitle}
+            </p>
           </div>
         </div>
 
         {/* Developer & Contact Information */}
-        <dl className="pt-5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <dl className="pt-5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div className="space-y-1.5">
-            <dt className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-              <Code2 className="w-3.5 h-3.5 text-slate-400" />
+            <dt className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <Code2 className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
               <span>{t.aboutDeveloperLabel}</span>
             </dt>
-            <dd className="text-base font-bold text-slate-900">{DEVELOPER_CREDIT}</dd>
+            <dd className="text-base font-bold text-slate-900 dark:text-slate-100">
+              {DEVELOPER_CREDIT}
+            </dd>
           </div>
 
           <div className="space-y-1.5">
-            <dt className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-              <Phone className="w-3.5 h-3.5 text-slate-400" />
+            <dt className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <Phone className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
               <span>{t.aboutPhoneLabel}</span>
             </dt>
-            <dd className="text-base font-bold font-mono tabular-nums text-emerald-700">
+            <dd className="text-base font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
               {CONTACT_PHONE}
             </dd>
           </div>
@@ -150,12 +156,12 @@ export const AboutView: React.FC<AboutViewProps> = ({ lang, brandName }) => {
           <button
             type="button"
             onClick={() => void handleCopyPhone()}
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm font-medium hover:bg-slate-50 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             {copied ? (
               <>
-                <Check className="w-4 h-4 text-emerald-700" />
-                <span className="text-emerald-700">{t.aboutCopied}</span>
+                <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <span className="text-emerald-700 dark:text-emerald-400">{t.aboutCopied}</span>
               </>
             ) : (
               <>
@@ -168,18 +174,18 @@ export const AboutView: React.FC<AboutViewProps> = ({ lang, brandName }) => {
       </section>
 
       {/* Rules Section */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-emerald-700 text-white flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="space-y-1 min-w-0">
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 font-display">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 font-display">
               {lang === 'my'
                 ? 'အသုံးပြုမှုနှင့် လုံခြုံရေး စည်းကမ်းများ (Rules)'
                 : 'Usage & Security Rules'}
             </h3>
-            <p className="text-xs sm:text-sm text-slate-500">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
               {lang === 'my'
                 ? 'စနစ်အတွင်း ဒေတာလုံခြုံရေးနှင့် အဖွဲ့အစည်းအသုံးပြုမှုအတွက် သတ်မှတ်ထားသော Rule များ'
                 : 'Security, role access, and data integrity rules enforced across the CRM.'}
@@ -187,17 +193,19 @@ export const AboutView: React.FC<AboutViewProps> = ({ lang, brandName }) => {
           </div>
         </div>
 
-        <ul className="divide-y divide-slate-100 border-t border-slate-100">
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
           {APP_RULES.map((rule, idx) => {
             const Icon = rule.icon;
             return (
               <li key={idx} className="py-4 first:pt-4 last:pb-0 flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <h4 className="text-sm font-semibold text-slate-900">{rule.title[lang]}</h4>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    {rule.title[lang]}
+                  </h4>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                     {rule.body[lang]}
                   </p>
                 </div>

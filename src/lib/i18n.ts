@@ -258,6 +258,10 @@ export const COPY = {
     exitedTitle: 'App မှ ထွက်ပြီးပါပြီ',
     exitedDesc: 'ဤစာမျက်နှာကို ပိတ်နိုင်ပါပြီ သို့မဟုတ် အောက်ပါခလုတ်ကိုနှိပ်ပြီး ပြန်လည်ဖွင့်နိုင်ပါသည်။',
     reopenApp: 'App ပြန်ဖွင့်ရန်',
+    themeLight: 'ရိုးရိုး',
+    themeDark: 'Dark',
+    themeSwitchToDark: 'Dark Theme ပြောင်းရန်',
+    themeSwitchToLight: 'ရိုးရိုး Theme ပြောင်းရန်',
   },
   en: {
     brand: 'San Thit Myay',
@@ -401,6 +405,10 @@ export const COPY = {
     exitedTitle: 'You have exited the app',
     exitedDesc: 'You can safely close this window or tab now, or reopen the app below.',
     reopenApp: 'Reopen App',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    themeSwitchToDark: 'Switch to Dark Theme',
+    themeSwitchToLight: 'Switch to Light Theme',
   },
 } as const;
 

@@ -132,10 +132,10 @@ export const CameraCapturePanel: React.FC<CameraCapturePanelProps> = ({
   return (
     <div className="space-y-3 pt-1">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-xs font-medium text-slate-700">
+        <label className="text-xs font-medium text-slate-700 dark:text-slate-200">
           {lang === 'my' ? 'အိမ်/မြေ ဓာတ်ပုံများ (Offline သိမ်းဆည်းမည်)' : 'Property Photos (Saved Offline)'}
         </label>
-        <span className="text-xs font-mono tabular-nums text-slate-500">
+        <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
           {photos.length}/{maxPhotos}
         </span>
       </div>
@@ -169,7 +169,7 @@ export const CameraCapturePanel: React.FC<CameraCapturePanelProps> = ({
           type="button"
           disabled={remaining <= 0 || processing}
           onClick={() => cameraInputRef.current?.click()}
-          className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-emerald-700 text-white text-xs font-medium hover:bg-slate-800 dark:hover:bg-emerald-600 transition-colors cursor-pointer disabled:opacity-40"
         >
           <Camera className="w-4 h-4" />
           <span>{lang === 'my' ? 'ကင်မရာဖြင့် ရိုက်ရန်' : 'Take Photo'}</span>
@@ -179,7 +179,7 @@ export const CameraCapturePanel: React.FC<CameraCapturePanelProps> = ({
           type="button"
           disabled={remaining <= 0 || processing}
           onClick={() => void openLiveCamera()}
-          className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-medium hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-40"
         >
           <Video className="w-4 h-4" />
           <span>{lang === 'my' ? 'Live ကင်မရာ' : 'Live Camera'}</span>
@@ -189,7 +189,7 @@ export const CameraCapturePanel: React.FC<CameraCapturePanelProps> = ({
           type="button"
           disabled={remaining <= 0 || processing}
           onClick={() => galleryInputRef.current?.click()}
-          className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-medium hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-40"
         >
           <ImagePlus className="w-4 h-4" />
           <span>{lang === 'my' ? 'ပုံရွေးထည့်ရန်' : 'Upload Photos'}</span>
@@ -197,14 +197,14 @@ export const CameraCapturePanel: React.FC<CameraCapturePanelProps> = ({
       </div>
 
       {cameraError && (
-        <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+        <p className="text-xs text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 rounded-xl px-3 py-2">
           {cameraError}
         </p>
       )}
 
       {/* Live Viewfinder */}
       {liveCameraOpen && (
-        <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-200">
+        <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-700">
           <video
             ref={videoRef}
             playsInline
@@ -239,7 +239,7 @@ export const CameraCapturePanel: React.FC<CameraCapturePanelProps> = ({
           {photos.map((photo, idx) => (
             <div
               key={photo.id}
-              className="group relative aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100"
+              className="group relative aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800"
             >
               <img
                 src={photo.dataUrl}

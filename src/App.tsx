@@ -10,9 +10,11 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
   Pencil,
   Plus,
   ShieldCheck,
+  Sun,
   Users,
   WifiOff,
   X,
@@ -41,6 +43,13 @@ function CrmWorkspace() {
       return localStorage.getItem('santhitmyay_lang') === 'en' ? 'en' : 'my';
     } catch {
       return 'my';
+    }
+  });
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return localStorage.getItem('santhitmyay_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
     }
   });
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
@@ -77,6 +86,20 @@ function CrmWorkspace() {
     window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
     return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
   }, []);
+
+  useEffect(() => {
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem('santhitmyay_theme', theme);
+    } catch {
+      // ignore
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#020617' : '#ffffff');
+    }
+  }, [theme]);
 
   const t = COPY[lang];
   const displayBrand = store.brandName || t.brand;
@@ -207,16 +230,20 @@ function CrmWorkspace() {
 
   if (hasExited) {
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6 pt-safe-mobile pb-safe">
-        <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-sm p-6 text-center space-y-5">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-6 pt-safe-mobile pb-safe">
+        <div className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm p-6 text-center space-y-5">
           <img
             src="/icon-192.png"
             alt={displayBrand}
-            className="w-16 h-16 mx-auto rounded-2xl border border-slate-100 shadow-xs object-cover"
+            className="w-16 h-16 mx-auto rounded-2xl border border-slate-100 dark:border-slate-800 shadow-xs object-cover"
           />
           <div className="space-y-2">
-            <h1 className="text-lg font-bold text-slate-900 font-display">{t.exitedTitle}</h1>
-            <p className="text-sm text-slate-500 leading-relaxed">{t.exitedDesc}</p>
+            <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100 font-display">
+              {t.exitedTitle}
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              {t.exitedDesc}
+            </p>
           </div>
           <button
             type="button"
@@ -231,11 +258,11 @@ function CrmWorkspace() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col lg:flex-row">
       {/* Desktop Sidebar Navigation (248px) */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:shrink-0 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
-        <div className="px-5 h-16 flex items-center justify-between gap-2 border-b border-slate-100">
-          <span className="text-lg font-bold tracking-tight text-slate-900 font-display truncate">
+      <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:shrink-0 lg:fixed lg:inset-y-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-30">
+        <div className="px-5 h-16 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800">
+          <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display truncate">
             {displayBrand}
           </span>
         </div>
@@ -251,8 +278,8 @@ function CrmWorkspace() {
                 onClick={() => setActiveTab(item.key)}
                 className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-slate-900 dark:bg-emerald-700 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
@@ -262,7 +289,9 @@ function CrmWorkspace() {
                 {item.badgeCount !== undefined && (
                   <span
                     className={`text-xs font-mono tabular-nums ${
-                      active ? 'text-emerald-300' : 'text-rose-700 font-semibold'
+                      active
+                        ? 'text-emerald-300 dark:text-emerald-100'
+                        : 'text-rose-700 dark:text-rose-400 font-semibold'
                     }`}
                   >
                     {item.badgeCount}
@@ -273,20 +302,20 @@ function CrmWorkspace() {
           })}
         </nav>
 
-        {/* Sidebar Footer: Sync Summary + Language + PWA + Exit */}
-        <div className="p-4 border-t border-slate-100 space-y-3">
+        {/* Sidebar Footer: Sync Summary + Theme + Language + PWA + Exit */}
+        <div className="p-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
           <button
             type="button"
             onClick={() => setActiveTab('sync')}
-            className="w-full text-left px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors cursor-pointer"
+            className="w-full text-left px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 transition-colors cursor-pointer"
           >
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-800">
+            <div className="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-200">
               {!store.isEffectivelyOnline ? (
-                <WifiOff className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                <WifiOff className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
               ) : store.isCloudMode ? (
-                <Cloud className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <Cloud className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
               ) : (
-                <CloudOff className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <CloudOff className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
               )}
               <span className="truncate">
                 {!store.isEffectivelyOnline
@@ -299,17 +328,51 @@ function CrmWorkspace() {
               </span>
             </div>
             {store.user && (
-              <p className="mt-1 text-[11px] text-slate-500 truncate">
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 {store.user.email || store.user.displayName}
               </p>
             )}
           </button>
 
+          {/* Theme Mode Selector (Light / Dark) */}
+          <div
+            className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70"
+            role="group"
+            aria-label="Theme"
+          >
+            <button
+              type="button"
+              onClick={() => setTheme('light')}
+              aria-pressed={theme === 'light'}
+              className={`min-h-[34px] px-2 py-1 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                theme === 'light'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <Sun className="w-3.5 h-3.5 shrink-0" />
+              <span>{t.themeLight}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme('dark')}
+              aria-pressed={theme === 'dark'}
+              className={`min-h-[34px] px-2 py-1 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                theme === 'dark'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <Moon className="w-3.5 h-3.5 shrink-0" />
+              <span>{t.themeDark}</span>
+            </button>
+          </div>
+
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={toggleLanguage}
-              className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Languages className="w-3.5 h-3.5" />
               <span>{lang === 'my' ? 'English' : 'မြန်မာ'}</span>
@@ -321,7 +384,7 @@ function CrmWorkspace() {
           <button
             type="button"
             onClick={openExitConfirm}
-            className="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50/70 text-xs font-semibold text-rose-700 hover:bg-rose-100/80 hover:border-rose-300 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/40 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100/80 dark:hover:bg-rose-900/50 hover:border-rose-300 dark:hover:border-rose-700 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" />
             <span>{t.exitApp}</span>
@@ -333,22 +396,22 @@ function CrmWorkspace() {
       {mobileMenuOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
           <aside
-            className="relative w-[280px] max-w-[84vw] bg-white h-full shadow-2xl flex flex-col pt-safe-mobile pb-safe z-10"
+            className="relative w-[280px] max-w-[84vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 h-full shadow-2xl flex flex-col pt-safe-mobile pb-safe z-10"
             aria-label="Mobile Menu"
           >
-            <div className="px-4 h-14 flex items-center justify-between gap-2 border-b border-slate-100 shrink-0">
-              <span className="text-base font-bold tracking-tight text-slate-900 font-display truncate">
+            <div className="px-4 h-14 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 shrink-0">
+              <span className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display truncate">
                 {displayBrand}
               </span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 aria-label={t.close}
               >
                 <X className="w-5 h-5" />
@@ -366,8 +429,8 @@ function CrmWorkspace() {
                     onClick={() => navigateFromMobileMenu(item.key)}
                     className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                       active
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        ? 'bg-slate-900 dark:bg-emerald-700 text-white'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     <span className="flex items-center gap-3 min-w-0">
@@ -377,7 +440,9 @@ function CrmWorkspace() {
                     {item.badgeCount !== undefined && (
                       <span
                         className={`text-xs font-mono tabular-nums ${
-                          active ? 'text-emerald-300' : 'text-rose-700 font-semibold'
+                          active
+                            ? 'text-emerald-300 dark:text-emerald-100'
+                            : 'text-rose-700 dark:text-rose-400 font-semibold'
                         }`}
                       >
                         {item.badgeCount}
@@ -388,19 +453,19 @@ function CrmWorkspace() {
               })}
             </nav>
 
-            <div className="p-4 border-t border-slate-100 space-y-3 shrink-0">
+            <div className="p-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => navigateFromMobileMenu('sync')}
-                className="w-full text-left px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 transition-colors cursor-pointer"
               >
-                <div className="flex items-center gap-2 text-xs font-medium text-slate-800">
+                <div className="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-200">
                   {!store.isEffectivelyOnline ? (
-                    <WifiOff className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                    <WifiOff className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
                   ) : store.isCloudMode ? (
-                    <Cloud className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                    <Cloud className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
                   ) : (
-                    <CloudOff className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <CloudOff className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
                   )}
                   <span className="truncate">
                     {!store.isEffectivelyOnline
@@ -413,16 +478,50 @@ function CrmWorkspace() {
                   </span>
                 </div>
                 {store.user && (
-                  <p className="mt-1 text-[11px] text-slate-500 truncate">
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">
                     {store.user.email || store.user.displayName}
                   </p>
                 )}
               </button>
 
+              {/* Mobile Theme Mode Selector (Light / Dark) */}
+              <div
+                className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70"
+                role="group"
+                aria-label="Theme"
+              >
+                <button
+                  type="button"
+                  onClick={() => setTheme('light')}
+                  aria-pressed={theme === 'light'}
+                  className={`min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    theme === 'light'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  <Sun className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t.themeLight}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme('dark')}
+                  aria-pressed={theme === 'dark'}
+                  className={`min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    theme === 'dark'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  <Moon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t.themeDark}</span>
+                </button>
+              </div>
+
               <button
                 type="button"
                 onClick={toggleLanguage}
-                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Languages className="w-4 h-4" />
                 <span>{lang === 'my' ? 'Switch to English (EN)' : 'မြန်မာဘာသာသို့ ပြောင်းရန်'}</span>
@@ -433,7 +532,7 @@ function CrmWorkspace() {
               <button
                 type="button"
                 onClick={openExitConfirm}
-                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-rose-200 bg-rose-50/70 text-xs font-semibold text-rose-700 hover:bg-rose-100/80 hover:border-rose-300 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/40 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100/80 dark:hover:bg-rose-900/50 hover:border-rose-300 dark:hover:border-rose-700 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <LogOut className="w-4 h-4 shrink-0" />
                 <span>{t.exitApp}</span>
@@ -446,13 +545,13 @@ function CrmWorkspace() {
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-[248px] flex flex-col min-h-screen">
         {/* Top Bar (Safe-area notch clearance + spacious 56px mobile / 64px desktop bar) */}
-        <header className="sticky top-0 z-20 pt-safe-mobile bg-white/95 backdrop-blur-md border-b border-slate-200 px-3.5 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-20 pt-safe-mobile bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3.5 sm:px-6 lg:px-8">
           <div className="h-14 lg:h-16 flex items-center justify-between gap-2.5 sm:gap-4">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden min-h-[40px] min-w-[40px] -ml-1 inline-flex items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
+                className="lg:hidden min-h-[40px] min-w-[40px] -ml-1 inline-flex items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
                 aria-label={lang === 'my' ? 'မီနူးဖွင့်ရန်' : 'Open menu'}
               >
                 <Menu className="w-5 h-5" />
@@ -476,7 +575,7 @@ function CrmWorkspace() {
                       if (e.key === 'Escape') setIsEditingBrand(false);
                     }}
                     placeholder={lang === 'my' ? 'လုပ်ငန်းအမည် ထည့်ပါ...' : 'Enter workspace name...'}
-                    className="min-w-0 flex-1 h-9 px-3 text-sm font-semibold text-slate-900 bg-slate-50 border border-emerald-600 rounded-lg focus:outline-none"
+                    className="min-w-0 flex-1 h-9 px-3 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950 border border-emerald-600 dark:border-emerald-500 rounded-lg focus:outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
                   />
                   <button
                     type="submit"
@@ -488,7 +587,7 @@ function CrmWorkspace() {
                   <button
                     type="button"
                     onClick={() => setIsEditingBrand(false)}
-                    className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors shrink-0 cursor-pointer"
+                    className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
                     aria-label={t.cancel}
                   >
                     <X className="w-4 h-4" />
@@ -499,18 +598,18 @@ function CrmWorkspace() {
                   <button
                     type="button"
                     onClick={startEditingBrand}
-                    className="group inline-flex items-center gap-1.5 min-w-0 max-w-full rounded-lg py-1 px-1.5 -ml-1 hover:bg-slate-100 transition-colors cursor-pointer"
+                    className="group inline-flex items-center gap-1.5 min-w-0 max-w-full rounded-lg py-1 px-1.5 -ml-1 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                     title={lang === 'my' ? 'နာမည်ပြောင်းရန် နှိပ်ပါ' : 'Click to rename'}
                   >
-                    <span className="text-[15px] sm:text-base lg:text-lg font-bold tracking-tight text-slate-900 font-display truncate">
+                    <span className="text-[15px] sm:text-base lg:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display truncate">
                       {displayBrand}
                     </span>
-                    <Pencil className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-700 shrink-0 transition-colors" />
+                    <Pencil className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 shrink-0 transition-colors" />
                   </button>
-                  <span className="hidden lg:inline text-slate-300 shrink-0" aria-hidden="true">
+                  <span className="hidden lg:inline text-slate-300 dark:text-slate-700 shrink-0" aria-hidden="true">
                     /
                   </span>
-                  <h1 className="hidden lg:block text-sm font-medium text-slate-500 truncate">
+                  <h1 className="hidden lg:block text-sm font-medium text-slate-500 dark:text-slate-400 truncate">
                     {activeTitle}
                   </h1>
                 </div>
@@ -520,28 +619,50 @@ function CrmWorkspace() {
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={handlePrimaryAction}
-                className="inline-flex items-center gap-1 sm:gap-1.5 h-9 sm:min-h-[40px] px-3 sm:px-4 rounded-xl bg-emerald-700 text-white text-xs sm:text-sm font-medium hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                aria-label={primaryActionLabel}
+                onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+                className="inline-flex items-center justify-center gap-1.5 h-9 sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                aria-label={theme === 'dark' ? t.themeSwitchToLight : t.themeSwitchToDark}
+                title={theme === 'dark' ? t.themeSwitchToLight : t.themeSwitchToDark}
               >
-                <Plus className="w-4 h-4 shrink-0" />
-                <span className="sm:hidden">{mobileCompactActionLabel}</span>
-                <span className="hidden sm:inline">{primaryActionLabel}</span>
+                {theme === 'dark' ? (
+                  <>
+                    <Sun className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span className="hidden md:inline">{t.themeLight}</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-4 h-4 text-slate-600 shrink-0" />
+                    <span className="hidden md:inline">{t.themeDark}</span>
+                  </>
+                )}
               </button>
+
+              {activeTab !== 'overview' && (
+                <button
+                  type="button"
+                  onClick={handlePrimaryAction}
+                  className="inline-flex items-center gap-1 sm:gap-1.5 h-9 sm:min-h-[40px] px-3 sm:px-4 rounded-xl bg-emerald-700 text-white text-xs sm:text-sm font-medium hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  aria-label={primaryActionLabel}
+                >
+                  <Plus className="w-4 h-4 shrink-0" />
+                  <span className="sm:hidden">{mobileCompactActionLabel}</span>
+                  <span className="hidden sm:inline">{primaryActionLabel}</span>
+                </button>
+              )}
             </div>
           </div>
         </header>
 
         {/* Google Maps Platform Quota Notice (shown only on quota error) */}
         {mapsQuotaExceeded && (
-          <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+          <div className="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
             <span>
               Google Maps Platform quota reached. If you are the app owner, visit{' '}
               <a
                 href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline font-semibold text-amber-950 hover:text-amber-800"
+                className="underline font-semibold text-amber-950 dark:text-amber-100 hover:text-amber-800 dark:hover:text-amber-50"
               >
                 maps developer site
               </a>{' '}
@@ -552,9 +673,9 @@ function CrmWorkspace() {
 
         {/* Real Offline Connectivity Notice (Non-intrusive inline strip, shown ONLY when offline) */}
         {!store.isEffectivelyOnline && (
-          <div className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5 text-xs text-amber-900">
-              <WifiOff className="w-4 h-4 text-amber-700 shrink-0" />
+          <div className="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800/70 px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+              <WifiOff className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
               <span>
                 <strong>{t.offlineBannerTitle}</strong> — {t.offlineBannerBody}
               </span>
@@ -563,7 +684,7 @@ function CrmWorkspace() {
               <button
                 type="button"
                 onClick={() => void store.toggleOfflineSimulation()}
-                className="text-xs font-semibold text-amber-900 underline whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-xs font-semibold text-amber-900 dark:text-amber-200 underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {lang === 'my' ? 'အွန်လိုင်းပြန်ဖွင့်ရန်' : 'Go Online'}
               </button>
@@ -696,7 +817,7 @@ function CrmWorkspace() {
 
       {/* Mobile Fixed Bottom Thumb-Zone Navigation (56px height) */}
       <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
         aria-label="Mobile Navigation"
       >
         <div className="grid grid-cols-5 h-14">
@@ -709,13 +830,15 @@ function CrmWorkspace() {
                 type="button"
                 onClick={() => setActiveTab(item.key)}
                 className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] px-1 transition-colors cursor-pointer ${
-                  active ? 'text-emerald-700' : 'text-slate-500'
+                  active
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 <div className="relative">
                   <Icon className="w-5 h-5" />
                   {item.badgeCount !== undefined && (
-                    <span className="absolute -top-1.5 -right-2.5 text-[10px] font-mono font-bold text-rose-700">
+                    <span className="absolute -top-1.5 -right-2.5 text-[10px] font-mono font-bold text-rose-700 dark:text-rose-400">
                       {item.badgeCount}
                     </span>
                   )}
@@ -784,28 +907,28 @@ function CrmWorkspace() {
 
       {exitConfirmOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="exit-confirm-title"
           onClick={() => setExitConfirmOpen(false)}
         >
           <div
-            className="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-xl p-5 space-y-4"
+            className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-5 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">
-                <LogOut className="w-5 h-5 text-rose-700" />
+              <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 flex items-center justify-center shrink-0">
+                <LogOut className="w-5 h-5 text-rose-700 dark:text-rose-400" />
               </div>
               <div className="min-w-0 flex-1">
                 <h2
                   id="exit-confirm-title"
-                  className="text-base font-bold text-slate-900 font-display"
+                  className="text-base font-bold text-slate-900 dark:text-slate-100 font-display"
                 >
                   {t.exitConfirmTitle}
                 </h2>
-                <p className="mt-1 text-sm text-slate-600 leading-relaxed">
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   {t.exitConfirmBody}
                 </p>
               </div>
@@ -815,7 +938,7 @@ function CrmWorkspace() {
               <button
                 type="button"
                 onClick={() => setExitConfirmOpen(false)}
-                className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 {t.cancel}
               </button>
