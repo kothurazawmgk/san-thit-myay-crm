@@ -13,6 +13,7 @@ const APP_SHELL_ASSETS = [
 ];
 
 const BYPASS_PREFIXES = [
+  '/api/',
   '/.well-known/',
   '/@vite',
   '/@react-refresh',

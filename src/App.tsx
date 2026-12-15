@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { AboutView } from './components/AboutView';
+import { AdCopyModal } from './components/AdCopyModal';
 import { CustomerModal } from './components/CustomerModal';
 import { CustomersView } from './components/CustomersView';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -61,6 +62,7 @@ function CrmWorkspace() {
 
   const [propertyModalOpen, setPropertyModalOpen] = useState(false);
   const [editingProperty, setEditingProperty] = useState<Property | null>(null);
+  const [adCopyProperty, setAdCopyProperty] = useState<Property | null>(null);
 
   const [followupModalOpen, setFollowupModalOpen] = useState(false);
   const [followupDefaultCustomerId, setFollowupDefaultCustomerId] = useState<string | undefined>(
@@ -762,6 +764,7 @@ function CrmWorkspace() {
               onUpdateStatus={store.updatePropertyStatus}
               onPinPropertyLocation={store.updatePropertyLocation}
               onDeleteProperty={store.deleteProperty}
+              onGenerateAdCopy={(prop) => setAdCopyProperty(prop)}
             />
           )}
 
@@ -903,6 +906,16 @@ function CrmWorkspace() {
         onSubmit={async (data) => {
           await store.createFollowup(data);
         }}
+      />
+
+      <AdCopyModal
+        open={adCopyProperty !== null}
+        lang={lang}
+        isOnline={store.isEffectivelyOnline}
+        property={adCopyProperty}
+        agencyName={displayBrand}
+        teamMembers={store.teamMembers}
+        onClose={() => setAdCopyProperty(null)}
       />
 
       {exitConfirmOpen && (

@@ -57,6 +57,7 @@ interface PropertiesViewProps {
     mapAddress: string
   ) => Promise<void>;
   onDeleteProperty: (id: string) => Promise<void>;
+  onGenerateAdCopy: (property: Property) => void;
 }
 
 const PROPERTY_IMAGE_MAP: Partial<Record<PropertyCategory, string>> = {
@@ -130,6 +131,7 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
   onUpdateStatus,
   onPinPropertyLocation,
   onDeleteProperty,
+  onGenerateAdCopy,
 }) => {
   const t = COPY[lang];
   const [search, setSearch] = useState('');
@@ -474,6 +476,14 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
                         </span>
                       </div>
                     )}
+
+                    <button
+                      type="button"
+                      onClick={() => onGenerateAdCopy(prop)}
+                      className="w-full min-h-[40px] px-3.5 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/80 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/60 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    >
+                      <span>{t.generateAdCopyBtn}</span>
+                    </button>
 
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
