@@ -8,6 +8,7 @@
     <meta property="og:title" content="SanThitMyay Real Estate CRM" />
     <meta property="og:description" content="Offline-first real estate CRM for client follow-ups, lead tracking, property listings, and automatic cloud sync." />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="/icon-512.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0F172A" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -15,9 +16,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="SanThitMyay" />
     <link rel="manifest" href="/manifest.json" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -29,42 +31,47 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
-      if ('serviceWorker' in navigator) {
-        var hadController = Boolean(navigator.serviceWorker.controller);
-        var hasReloaded = false;
+      (function () {
+        if (!('serviceWorker' in navigator)) return;
+        var isInIframe = false;
+        try {
+          isInIframe = window.self !== window.top;
+        } catch (e) {
+          isInIframe = true;
+        }
+        var host = window.location.hostname || '';
+        var isPreviewOrLocal =
+          host === 'localhost' ||
+          host === '127.0.0.1' ||
+          host === '0.0.0.0' ||
+          host.endsWith('.local') ||
+          host.includes('ai.studio') ||
+          host.includes('aistudio') ||
+          host.startsWith('ais-dev-') ||
+          host.startsWith('ais-pre-') ||
+          host.endsWith('.scf.usercontent.goog');
 
-        navigator.serviceWorker.addEventListener('controllerchange', function () {
-          if (!hadController || hasReloaded) return;
-          hasReloaded = true;
-          window.location.reload();
-        });
-
-        window.addEventListener('load', function () {
+        if (isInIframe || isPreviewOrLocal) {
           navigator.serviceWorker
-            .register('/sw.js', { scope: '/', updateViaCache: 'none' })
-            .then(function (registration) {
-              if (registration.waiting) {
-                registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-              }
-              registration.addEventListener('updatefound', function () {
-                var newWorker = registration.installing;
-                if (!newWorker) return;
-                newWorker.addEventListener('statechange', function () {
-                  if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                    newWorker.postMessage({ type: 'SKIP_WAITING' });
-                  }
-                });
-              });
-              registration.update().catch(function () {});
-              document.addEventListener('visibilitychange', function () {
-                if (document.visibilityState === 'visible') {
-                  registration.update().catch(function () {});
-                }
+            .getRegistrations()
+            .then(function (registrations) {
+              registrations.forEach(function (reg) {
+                reg.unregister().catch(function () {});
               });
             })
             .catch(function () {});
-        });
-      }
+          if ('caches' in window) {
+            caches
+              .keys()
+              .then(function (keys) {
+                keys.forEach(function (key) {
+                  caches.delete(key).catch(function () {});
+                });
+              })
+              .catch(function () {});
+          }
+        }
+      })();
     </script>
   </body>
 </html>

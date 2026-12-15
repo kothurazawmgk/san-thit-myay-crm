@@ -10,7 +10,7 @@
   "orientation": "any",
   "dir": "ltr",
   "lang": "my",
-  "background_color": "#F8FAFC",
+  "background_color": "#FFFFFF",
   "theme_color": "#0F172A",
   "categories": ["business", "productivity"],
   "prefer_related_applications": false,

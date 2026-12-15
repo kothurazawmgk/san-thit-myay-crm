@@ -1,15 +1,15 @@
-const CACHE_NAME = 'santhitmyay-crm-v5';
+const CACHE_NAME = 'santhitmyay-crm-v6';
 const FONT_CACHE_NAME = 'santhitmyay-fonts-v1';
 
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/favicon.ico',
   '/icon-192.png',
   '/icon-512.png',
   '/pwa-maskable-512x512.png',
   '/apple-touch-icon.png',
-  '/icon.svg',
 ];
 
 const BYPASS_PREFIXES = [
