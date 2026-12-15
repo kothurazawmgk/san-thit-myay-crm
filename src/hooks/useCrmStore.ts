@@ -40,7 +40,6 @@ import {
   sanitizeTeamMemberInput,
 } from '../lib/validation';
 import type {
-  AccountRole,
   AdminRecord,
   AgentProfileRecord,
   Customer,
@@ -52,7 +51,6 @@ import type {
   Property,
   PropertyInput,
   PropertyStatus,
-  TeamAccountRecord,
   TeamMember,
   TeamMemberInput,
   TeamMemberStatus,
@@ -136,13 +134,10 @@ export function useCrmStore() {
   const [cloudFollowups, setCloudFollowups] = useState<Followup[]>([]);
   const [cloudTeamMembers, setCloudTeamMembers] = useState<TeamMember[]>([]);
   const [cloudAdmins, setCloudAdmins] = useState<AdminRecord[]>([]);
-  const [cloudTeamAccounts, setCloudTeamAccounts] = useState<TeamAccountRecord[]>([]);
   const [cloudAgentProfiles, setCloudAgentProfiles] = useState<AgentProfileRecord[]>([]);
 
   const [hasAdminDoc, setHasAdminDoc] = useState(false);
-  const [hasTeamDoc, setHasTeamDoc] = useState(false);
   const [adminCheckReady, setAdminCheckReady] = useState(false);
-  const [teamCheckReady, setTeamCheckReady] = useState(false);
   const [adminViewScope, setAdminViewScope] = useState<'all' | 'mine'>('all');
 
   const [localStore, setLocalStore] = useState<LocalStoreData>(() => readLocalStore());
@@ -181,12 +176,9 @@ export function useCrmStore() {
         setCloudFollowups([]);
         setCloudTeamMembers([]);
         setCloudAdmins([]);
-        setCloudTeamAccounts([]);
         setCloudAgentProfiles([]);
         setHasAdminDoc(false);
-        setHasTeamDoc(false);
         setAdminCheckReady(false);
-        setTeamCheckReady(false);
         setHasCloudProfile(false);
         setProfileLoaded(false);
         setLoadingCloud(false);
@@ -200,11 +192,8 @@ export function useCrmStore() {
     user && user.emailVerified && user.email?.toLowerCase() === SUPER_ADMIN_EMAIL
   );
   const isAdmin = isSuperAdmin || (Boolean(user?.emailVerified) && hasAdminDoc);
-  const isTeamAccount = !isAdmin && Boolean(user?.emailVerified) && hasTeamDoc;
-  const accountRole: AccountRole = isAdmin ? 'admin' : isTeamAccount ? 'team' : 'user';
-  const roleCheckReady = adminCheckReady && teamCheckReady;
 
-  // Check if current signed-in user has trusted /admins/{uid} or /team_accounts/{uid} docs
+  // Check if current signed-in user has a trusted /admins/{uid} doc
   useEffect(() => {
     if (!authReady || !uid) return;
     if (isSuperAdmin) {
@@ -221,26 +210,12 @@ export function useCrmStore() {
         setAdminCheckReady(true);
       }
     );
-    const unsubTeamSelf = onSnapshot(
-      doc(db, 'team_accounts', uid),
-      (snap) => {
-        setHasTeamDoc(snap.exists());
-        setTeamCheckReady(true);
-      },
-      () => {
-        setHasTeamDoc(false);
-        setTeamCheckReady(true);
-      }
-    );
-    return () => {
-      unsubAdminSelf();
-      unsubTeamSelf();
-    };
+    return () => unsubAdminSelf();
   }, [authReady, uid, isSuperAdmin]);
 
   // Attach live offline-cached Firestore snapshots ONLY when authenticated
   useEffect(() => {
-    if (!authReady || !uid || !roleCheckReady) return;
+    if (!authReady || !uid || !adminCheckReady) return;
     setLoadingCloud(true);
 
     let loadedCount = 0;
@@ -251,13 +226,11 @@ export function useCrmStore() {
     };
 
     const useAgencyScope = isAdmin && adminViewScope === 'all';
-    const useSharedPropertiesScope =
-      (isAdmin && adminViewScope === 'all') || (isTeamAccount && adminViewScope === 'all');
 
     const customersQuery = useAgencyScope
       ? query(collection(db, 'customers'), limit(200))
       : query(collection(db, 'customers'), where('ownerId', '==', uid), limit(150));
-    const propertiesQuery = useSharedPropertiesScope
+    const propertiesQuery = useAgencyScope
       ? query(collection(db, 'properties'), limit(200))
       : query(collection(db, 'properties'), where('ownerId', '==', uid), limit(150));
     const followupsQuery = useAgencyScope
@@ -416,7 +389,7 @@ export function useCrmStore() {
       unsubFollowups();
       unsubProfile();
     };
-  }, [authReady, uid, roleCheckReady, isAdmin, isTeamAccount, adminViewScope]);
+  }, [authReady, uid, adminCheckReady, isAdmin, adminViewScope]);
 
   // One-time agent profile creation after sign-in so Admins can see registered team accounts
   useEffect(() => {
@@ -445,10 +418,12 @@ export function useCrmStore() {
     });
   }, [uid, user, profileLoaded, hasCloudProfile, isEffectivelyOnline, brandName]);
 
-  // Team & Admin listener for /team_members roster
+  // Admin-only listeners for /team_members, /admins, and /users directory
   useEffect(() => {
-    if (!authReady || !uid || (!isAdmin && !isTeamAccount)) {
+    if (!authReady || !uid || !isAdmin) {
       setCloudTeamMembers([]);
+      setCloudAdmins([]);
+      setCloudAgentProfiles([]);
       return;
     }
 
@@ -485,20 +460,6 @@ export function useCrmStore() {
       }
     );
 
-    return () => {
-      unsubTeam();
-    };
-  }, [authReady, uid, isAdmin, isTeamAccount]);
-
-  // Admin-only listeners for /admins, /team_accounts, and /users directory
-  useEffect(() => {
-    if (!authReady || !uid || !isAdmin) {
-      setCloudAdmins([]);
-      setCloudTeamAccounts([]);
-      setCloudAgentProfiles([]);
-      return;
-    }
-
     const unsubAdmins = onSnapshot(
       query(collection(db, 'admins'), limit(50)),
       (snapshot) => {
@@ -518,31 +479,6 @@ export function useCrmStore() {
       (error) => {
         try {
           handleFirestoreError(error, OperationType.LIST, 'admins');
-        } catch (wrapped) {
-          setFatalError(wrapped as Error);
-        }
-      }
-    );
-
-    const unsubTeamAccounts = onSnapshot(
-      query(collection(db, 'team_accounts'), limit(100)),
-      (snapshot) => {
-        const items: TeamAccountRecord[] = snapshot.docs.map((d) => {
-          const data = d.data();
-          return {
-            userId: String(data.userId ?? d.id),
-            email: String(data.email ?? ''),
-            displayName: String(data.displayName ?? ''),
-            addedBy: String(data.addedBy ?? ''),
-            createdAtMs: tsToMs(data.createdAt),
-          };
-        });
-        items.sort((a, b) => b.createdAtMs - a.createdAtMs);
-        setCloudTeamAccounts(items);
-      },
-      (error) => {
-        try {
-          handleFirestoreError(error, OperationType.LIST, 'team_accounts');
         } catch (wrapped) {
           setFatalError(wrapped as Error);
         }
@@ -576,8 +512,8 @@ export function useCrmStore() {
     );
 
     return () => {
+      unsubTeam();
       unsubAdmins();
-      unsubTeamAccounts();
       unsubUsers();
     };
   }, [authReady, uid, isAdmin]);
@@ -1420,86 +1356,12 @@ export function useCrmStore() {
     [uid, isAdmin, executeFirestoreWrite]
   );
 
-  const grantTeamAccess = useCallback(
-    async (targetUid: string, displayName: string, email: string): Promise<void> => {
-      if (!uid || !isAdmin) return;
-      const cleanUid = targetUid.trim();
-      if (!isValidSafeId(cleanUid)) return;
-      const cleanName = (displayName.trim() || 'Team Member').slice(0, FIELD_LIMITS.DISPLAY_NAME_MAX);
-      const cleanEmail = email.trim().slice(0, FIELD_LIMITS.EMAIL_MAX);
-
-      const path = `team_accounts/${cleanUid}`;
-      await executeFirestoreWrite(OperationType.CREATE, path, () =>
-        setDoc(doc(db, 'team_accounts', cleanUid), {
-          userId: cleanUid,
-          email: cleanEmail,
-          displayName: cleanName,
-          addedBy: uid,
-          createdAt: serverTimestamp(),
-        })
-      );
-    },
-    [uid, isAdmin, executeFirestoreWrite]
-  );
-
-  const revokeTeamAccess = useCallback(
-    async (targetUid: string): Promise<void> => {
-      if (!uid || !isAdmin) return;
-      const cleanUid = targetUid.trim();
-      if (!isValidSafeId(cleanUid)) return;
-      const path = `team_accounts/${cleanUid}`;
-      await executeFirestoreWrite(OperationType.DELETE, path, () =>
-        deleteDoc(doc(db, 'team_accounts', cleanUid))
-      );
-    },
-    [uid, isAdmin, executeFirestoreWrite]
-  );
-
-  const setUserAccountRole = useCallback(
-    async (
-      targetUid: string,
-      role: AccountRole,
-      displayName: string,
-      email: string
-    ): Promise<void> => {
-      if (!uid || !isAdmin) return;
-      const cleanUid = targetUid.trim();
-      if (!isValidSafeId(cleanUid)) return;
-      const hasAdm = cloudAdmins.some((a) => a.userId === cleanUid);
-      const hasTm = cloudTeamAccounts.some((tm) => tm.userId === cleanUid);
-
-      if (role === 'admin') {
-        if (!hasAdm) await grantAdminAccess(cleanUid, displayName, email);
-        if (hasTm) await revokeTeamAccess(cleanUid);
-      } else if (role === 'team') {
-        if (hasAdm) await revokeAdminAccess(cleanUid);
-        if (!hasTm) await grantTeamAccess(cleanUid, displayName, email);
-      } else {
-        if (hasAdm) await revokeAdminAccess(cleanUid);
-        if (hasTm) await revokeTeamAccess(cleanUid);
-      }
-    },
-    [
-      uid,
-      isAdmin,
-      cloudAdmins,
-      cloudTeamAccounts,
-      grantAdminAccess,
-      revokeAdminAccess,
-      grantTeamAccess,
-      revokeTeamAccess,
-    ]
-  );
-
   return {
     user,
     authReady,
-    roleCheckReady,
     authError,
     isCloudMode,
     isAdmin,
-    isTeamAccount,
-    accountRole,
     isSuperAdmin,
     adminViewScope,
     setAdminViewScope,
@@ -1518,7 +1380,6 @@ export function useCrmStore() {
     followups,
     teamMembers,
     admins: cloudAdmins,
-    teamAccounts: cloudTeamAccounts,
     agentProfiles: cloudAgentProfiles,
     saveBrandName,
     savePhotosForProperty,
@@ -1541,9 +1402,6 @@ export function useCrmStore() {
     deleteTeamMember,
     grantAdminAccess,
     revokeAdminAccess,
-    grantTeamAccess,
-    revokeTeamAccess,
-    setUserAccountRole,
     loadSampleData,
     syncLocalToCloud,
     toggleOfflineSimulation,

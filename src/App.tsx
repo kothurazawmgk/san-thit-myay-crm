@@ -8,13 +8,11 @@ import {
   Info,
   Languages,
   LayoutDashboard,
-  LogIn,
   LogOut,
   Menu,
   Pencil,
   Plus,
   ShieldCheck,
-  User as UserIcon,
   Users,
   WifiOff,
   X,
@@ -25,7 +23,6 @@ import { CustomersView } from './components/CustomersView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FollowupModal } from './components/FollowupModal';
 import { FollowupsView } from './components/FollowupsView';
-import { LoginView } from './components/LoginView';
 import { OverviewView } from './components/OverviewView';
 import { PropertiesView } from './components/PropertiesView';
 import { PropertyModal } from './components/PropertyModal';
@@ -33,9 +30,9 @@ import { PWAInstallButton } from './components/PWAInstallButton';
 import { SyncCenterView } from './components/SyncCenterView';
 import { TeamAdminView } from './components/TeamAdminView';
 import { useCrmStore } from './hooks/useCrmStore';
-import { ACCOUNT_ROLE_LABELS, COPY } from './lib/i18n';
+import { COPY } from './lib/i18n';
 import { getTodayISO } from './lib/validation';
-import type { AccountRole, ActiveTab, Customer, Language, Property } from './types/crm';
+import type { ActiveTab, Customer, Language, Property } from './types/crm';
 
 function CrmWorkspace() {
   const store = useCrmStore();
@@ -71,17 +68,6 @@ function CrmWorkspace() {
   // Exit confirmation and exited state
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [hasExited, setHasExited] = useState(false);
-
-  // Login screen & offline bypass state
-  const [offlineBypass, setOfflineBypass] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem('santhitmyay_offline_mode') === '1';
-    } catch {
-      return false;
-    }
-  });
-  const [requestedLoginRole, setRequestedLoginRole] = useState<AccountRole | null>(null);
-  const [dismissedRoleNotice, setDismissedRoleNotice] = useState(false);
 
   // Google Maps Platform quota-exceeded banner state (Case A demo key Tier-2)
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
@@ -122,20 +108,6 @@ function CrmWorkspace() {
     }
   };
 
-  const accountNavLabel = store.user
-    ? store.accountRole === 'admin'
-      ? lang === 'my'
-        ? 'Admin နှင့် အဖွဲ့'
-        : 'Admin & Team'
-      : store.accountRole === 'team'
-      ? lang === 'my'
-        ? 'Team နှင့် အကောင့်'
-        : 'Team & Account'
-      : lang === 'my'
-      ? 'ကျွန်ုပ်၏ အကောင့်'
-      : 'My Account'
-    : t.navTeam;
-
   const navItems: Array<{
     key: ActiveTab;
     label: string;
@@ -151,16 +123,7 @@ function CrmWorkspace() {
       badgeCount: dueFollowupCount > 0 ? dueFollowupCount : undefined,
     },
     { key: 'properties', label: t.navProperties, icon: Building2 },
-    {
-      key: 'team',
-      label: accountNavLabel,
-      icon:
-        store.user && store.accountRole === 'admin'
-          ? ShieldCheck
-          : store.user && store.accountRole === 'team'
-          ? Users
-          : UserIcon,
-    },
+    { key: 'team', label: t.navTeam, icon: ShieldCheck },
     {
       key: 'sync',
       label: t.navSync,
@@ -242,65 +205,6 @@ function CrmWorkspace() {
     }
   };
 
-  const handleLoginWithRole = async (intendedRole: AccountRole) => {
-    setRequestedLoginRole(intendedRole);
-    setDismissedRoleNotice(false);
-    await store.handleSignIn();
-  };
-
-  const handleContinueOffline = () => {
-    setOfflineBypass(true);
-    try {
-      sessionStorage.setItem('santhitmyay_offline_mode', '1');
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleOpenLoginScreen = () => {
-    setMobileMenuOpen(false);
-    setOfflineBypass(false);
-    try {
-      sessionStorage.removeItem('santhitmyay_offline_mode');
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleSignOutToLogin = async () => {
-    setMobileMenuOpen(false);
-    setRequestedLoginRole(null);
-    setDismissedRoleNotice(false);
-    await store.handleSignOut();
-    setOfflineBypass(false);
-    try {
-      sessionStorage.removeItem('santhitmyay_offline_mode');
-    } catch {
-      // ignore
-    }
-  };
-
-  const showRoleMismatchNotice =
-    Boolean(store.user) &&
-    store.roleCheckReady &&
-    !dismissedRoleNotice &&
-    ((requestedLoginRole === 'admin' && store.accountRole !== 'admin') ||
-      (requestedLoginRole === 'team' && store.accountRole === 'user'));
-
-  const currentRoleLabel = store.user
-    ? ACCOUNT_ROLE_LABELS[store.accountRole][lang]
-    : lang === 'my'
-    ? 'Offline User'
-    : 'Offline User';
-
-  const currentRoleBadgeColor = !store.user
-    ? 'bg-amber-50 text-amber-800 border-amber-200'
-    : store.accountRole === 'admin'
-    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-    : store.accountRole === 'team'
-    ? 'bg-sky-50 text-sky-800 border-sky-200'
-    : 'bg-slate-100 text-slate-700 border-slate-200';
-
   if (hasExited) {
     return (
       <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6 pt-safe-mobile pb-safe">
@@ -323,35 +227,6 @@ function CrmWorkspace() {
           </button>
         </div>
       </div>
-    );
-  }
-
-  if (!store.authReady) {
-    return (
-      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6 pt-safe-mobile pb-safe">
-        <div className="text-center space-y-3">
-          <img
-            src="/icon-192.png"
-            alt={displayBrand}
-            className="w-14 h-14 mx-auto rounded-2xl border border-slate-200 shadow-xs object-cover animate-pulse"
-          />
-          <p className="text-xs font-medium text-slate-500">{displayBrand}</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!store.user && !offlineBypass) {
-    return (
-      <LoginView
-        lang={lang}
-        brandName={displayBrand}
-        browserOnline={store.browserOnline}
-        authError={store.authError}
-        onToggleLanguage={toggleLanguage}
-        onSignIn={handleLoginWithRole}
-        onContinueOffline={handleContinueOffline}
-      />
     );
   }
 
@@ -398,19 +273,14 @@ function CrmWorkspace() {
           })}
         </nav>
 
-        {/* Sidebar Footer: Account Role + Sync Summary + Login/Switch + Language + PWA + Exit */}
-        <div className="p-4 border-t border-slate-100 space-y-2.5">
+        {/* Sidebar Footer: Sync Summary + Language + PWA + Exit */}
+        <div className="p-4 border-t border-slate-100 space-y-3">
           <button
             type="button"
-            onClick={() => setActiveTab('team')}
-            className="w-full text-left px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors cursor-pointer space-y-1.5"
+            onClick={() => setActiveTab('sync')}
+            className="w-full text-left px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors cursor-pointer"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-semibold ${currentRoleBadgeColor}`}
-              >
-                {currentRoleLabel}
-              </span>
+            <div className="flex items-center gap-2 text-xs font-medium text-slate-800">
               {!store.isEffectivelyOnline ? (
                 <WifiOff className="w-3.5 h-3.5 text-amber-700 shrink-0" />
               ) : store.isCloudMode ? (
@@ -418,31 +288,22 @@ function CrmWorkspace() {
               ) : (
                 <CloudOff className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               )}
+              <span className="truncate">
+                {!store.isEffectivelyOnline
+                  ? t.offlineStatus
+                  : store.isCloudMode
+                  ? store.pendingCloudWrites > 0
+                    ? `${t.syncPending} (${store.pendingCloudWrites})`
+                    : t.syncSynced
+                  : t.syncOfflineLocal}
+              </span>
             </div>
-            <p className="text-[11px] text-slate-600 truncate">
-              {store.user ? store.user.email || store.user.displayName : t.syncOfflineLocal}
-            </p>
+            {store.user && (
+              <p className="mt-1 text-[11px] text-slate-500 truncate">
+                {store.user.email || store.user.displayName}
+              </p>
+            )}
           </button>
-
-          {store.user ? (
-            <button
-              type="button"
-              onClick={() => void handleSignOutToLogin()}
-              className="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{t.switchAccount}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleOpenLoginScreen}
-              className="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <LogIn className="w-3.5 h-3.5 shrink-0" />
-              <span>{t.loginButton}</span>
-            </button>
-          )}
 
           <div className="flex items-center gap-2">
             <button
@@ -527,18 +388,13 @@ function CrmWorkspace() {
               })}
             </nav>
 
-            <div className="p-4 border-t border-slate-100 space-y-2.5 shrink-0">
+            <div className="p-4 border-t border-slate-100 space-y-3 shrink-0">
               <button
                 type="button"
-                onClick={() => navigateFromMobileMenu('team')}
-                className="w-full text-left px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors cursor-pointer space-y-1.5"
+                onClick={() => navigateFromMobileMenu('sync')}
+                className="w-full text-left px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors cursor-pointer"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-semibold ${currentRoleBadgeColor}`}
-                  >
-                    {currentRoleLabel}
-                  </span>
+                <div className="flex items-center gap-2 text-xs font-medium text-slate-800">
                   {!store.isEffectivelyOnline ? (
                     <WifiOff className="w-3.5 h-3.5 text-amber-700 shrink-0" />
                   ) : store.isCloudMode ? (
@@ -546,31 +402,22 @@ function CrmWorkspace() {
                   ) : (
                     <CloudOff className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   )}
+                  <span className="truncate">
+                    {!store.isEffectivelyOnline
+                      ? t.offlineStatus
+                      : store.isCloudMode
+                      ? store.pendingCloudWrites > 0
+                        ? `${t.syncPending} (${store.pendingCloudWrites})`
+                        : t.syncSynced
+                      : t.syncOfflineLocal}
+                  </span>
                 </div>
-                <p className="text-[11px] text-slate-600 truncate">
-                  {store.user ? store.user.email || store.user.displayName : t.syncOfflineLocal}
-                </p>
+                {store.user && (
+                  <p className="mt-1 text-[11px] text-slate-500 truncate">
+                    {store.user.email || store.user.displayName}
+                  </p>
+                )}
               </button>
-
-              {store.user ? (
-                <button
-                  type="button"
-                  onClick={() => void handleSignOutToLogin()}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <LogOut className="w-4 h-4 shrink-0" />
-                  <span>{t.switchAccount}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleOpenLoginScreen}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <LogIn className="w-4 h-4 shrink-0" />
-                  <span>{t.loginButton}</span>
-                </button>
-              )}
 
               <button
                 type="button"
@@ -703,41 +550,6 @@ function CrmWorkspace() {
           </div>
         )}
 
-        {/* Role Mismatch Notice when requested login tier requires Admin assignment */}
-        {showRoleMismatchNotice && (
-          <div className="bg-sky-50 border-b border-sky-200 px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3">
-            <p className="text-xs text-sky-900 leading-relaxed">
-              {lang === 'my'
-                ? `သင့်အကောင့်သည် လက်ရှိတွင် ${ACCOUNT_ROLE_LABELS[store.accountRole].my} အဆင့်ဖြစ်ပါသည်။ ${
-                    requestedLoginRole ? ACCOUNT_ROLE_LABELS[requestedLoginRole].my : ''
-                  } ခွင့်ပြုချက်ရယူရန် အကောင့်စာမျက်နှာမှ သင့် UID ကို Admin ထံ ပေးပို့ပါ။`
-                : `Signed in as ${ACCOUNT_ROLE_LABELS[store.accountRole].en}. To unlock ${
-                    requestedLoginRole ? ACCOUNT_ROLE_LABELS[requestedLoginRole].en : ''
-                  } permissions, share your Account UID from the Account page with an Admin.`}
-            </p>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('team');
-                  setDismissedRoleNotice(true);
-                }}
-                className="text-xs font-semibold text-sky-800 underline whitespace-nowrap cursor-pointer"
-              >
-                {lang === 'my' ? 'UID ကြည့်ရန်' : 'View UID'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDismissedRoleNotice(true)}
-                className="p-1 text-sky-700 hover:text-sky-900 cursor-pointer"
-                aria-label={t.close}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Real Offline Connectivity Notice (Non-intrusive inline strip, shown ONLY when offline) */}
         {!store.isEffectivelyOnline && (
           <div className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
@@ -822,7 +634,6 @@ function CrmWorkspace() {
               propertyPhotosMap={store.propertyPhotosMap}
               isOnline={store.isEffectivelyOnline}
               isAdmin={store.isAdmin}
-              currentUserId={store.user?.uid ?? null}
               loading={store.loadingCloud}
               onAddProperty={openAddProperty}
               onEditProperty={openEditProperty}
@@ -836,30 +647,22 @@ function CrmWorkspace() {
             <TeamAdminView
               lang={lang}
               user={store.user}
-              accountRole={store.accountRole}
               isAdmin={store.isAdmin}
-              isTeamAccount={store.isTeamAccount}
               isSuperAdmin={store.isSuperAdmin}
               adminViewScope={store.adminViewScope}
               onChangeScope={store.setAdminViewScope}
               teamMembers={store.teamMembers}
               admins={store.admins}
-              teamAccounts={store.teamAccounts}
               agentProfiles={store.agentProfiles}
               customers={store.customers}
               properties={store.properties}
               followups={store.followups}
-              onOpenLogin={handleOpenLoginScreen}
-              onSignOut={handleSignOutToLogin}
               onCreateMember={store.createTeamMember}
               onUpdateMember={store.updateTeamMember}
               onToggleMember={store.toggleTeamMemberStatus}
               onDeleteMember={store.deleteTeamMember}
               onGrantAdmin={store.grantAdminAccess}
               onRevokeAdmin={store.revokeAdminAccess}
-              onGrantTeam={store.grantTeamAccess}
-              onRevokeTeam={store.revokeTeamAccess}
-              onSetAccountRole={store.setUserAccountRole}
             />
           )}
 
@@ -879,7 +682,7 @@ function CrmWorkspace() {
               properties={store.properties}
               followups={store.followups}
               onSignIn={store.handleSignIn}
-              onSignOut={handleSignOutToLogin}
+              onSignOut={store.handleSignOut}
               onSyncLocalToCloud={store.syncLocalToCloud}
               onToggleOfflineSimulation={store.toggleOfflineSimulation}
               onLoadSampleData={store.loadSampleData}

@@ -3,19 +3,15 @@ import type { User } from 'firebase/auth';
 import {
   Check,
   Copy,
-  LogIn,
-  LogOut,
   Phone,
   Plus,
   ShieldCheck,
   Trash2,
-  User as UserIcon,
   UserPlus,
   Users,
   X,
 } from 'lucide-react';
 import {
-  ACCOUNT_ROLE_LABELS,
   COPY,
   TEAM_ROLE_LABELS,
   TEAM_STATUS_LABELS,
@@ -28,14 +24,12 @@ import {
   validateTeamMemberInput,
 } from '../lib/validation';
 import type {
-  AccountRole,
   AdminRecord,
   AgentProfileRecord,
   Customer,
   Followup,
   Language,
   Property,
-  TeamAccountRecord,
   TeamMember,
   TeamMemberInput,
   TeamMemberStatus,
@@ -45,35 +39,22 @@ import type {
 interface TeamAdminViewProps {
   lang: Language;
   user: User | null;
-  accountRole: AccountRole;
   isAdmin: boolean;
-  isTeamAccount: boolean;
   isSuperAdmin: boolean;
   adminViewScope: 'all' | 'mine';
   onChangeScope: (scope: 'all' | 'mine') => void;
   teamMembers: TeamMember[];
   admins: AdminRecord[];
-  teamAccounts: TeamAccountRecord[];
   agentProfiles: AgentProfileRecord[];
   customers: Customer[];
   properties: Property[];
   followups: Followup[];
-  onOpenLogin: () => void;
-  onSignOut: () => Promise<void>;
   onCreateMember: (data: TeamMemberInput) => Promise<TeamMember>;
   onUpdateMember: (id: string, data: TeamMemberInput) => Promise<void>;
   onToggleMember: (id: string, status: TeamMemberStatus, role: TeamRole) => Promise<void>;
   onDeleteMember: (id: string) => Promise<void>;
   onGrantAdmin: (uid: string, displayName: string, email: string) => Promise<void>;
   onRevokeAdmin: (uid: string) => Promise<void>;
-  onGrantTeam: (uid: string, displayName: string, email: string) => Promise<void>;
-  onRevokeTeam: (uid: string) => Promise<void>;
-  onSetAccountRole: (
-    uid: string,
-    role: AccountRole,
-    displayName: string,
-    email: string
-  ) => Promise<void>;
 }
 
 function emptyMemberForm(): TeamMemberInput {
@@ -91,30 +72,22 @@ function emptyMemberForm(): TeamMemberInput {
 export const TeamAdminView: React.FC<TeamAdminViewProps> = ({
   lang,
   user,
-  accountRole,
   isAdmin,
-  isTeamAccount,
   isSuperAdmin,
   adminViewScope,
   onChangeScope,
   teamMembers,
   admins,
-  teamAccounts,
   agentProfiles,
   customers,
   properties,
   followups,
-  onOpenLogin,
-  onSignOut,
   onCreateMember,
   onUpdateMember,
   onToggleMember,
   onDeleteMember,
   onGrantAdmin,
   onRevokeAdmin,
-  onGrantTeam,
-  onRevokeTeam,
-  onSetAccountRole,
 }) => {
   const t = COPY[lang];
   const [formOpen, setFormOpen] = useState(false);
@@ -123,16 +96,13 @@ export const TeamAdminView: React.FC<TeamAdminViewProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const [manualRoleTarget, setManualRoleTarget] = useState<'admin' | 'team'>('team');
   const [manualUid, setManualUid] = useState('');
   const [manualName, setManualName] = useState('');
   const [manualEmail, setManualEmail] = useState('');
-  const [roleActionError, setRoleActionError] = useState<string | null>(null);
-  const [updatingRoleUid, setUpdatingRoleUid] = useState<string | null>(null);
+  const [adminActionError, setAdminActionError] = useState<string | null>(null);
   const [copiedUid, setCopiedUid] = useState(false);
 
   const adminUidSet = useMemo(() => new Set(admins.map((a) => a.userId)), [admins]);
-  const teamUidSet = useMemo(() => new Set(teamAccounts.map((tm) => tm.userId)), [teamAccounts]);
 
   // Count records per ownerId for quick agent performance overview
   const agentStatsMap = useMemo(() => {
@@ -190,40 +160,22 @@ export const TeamAdminView: React.FC<TeamAdminViewProps> = ({
     }
   };
 
-  const handleGrantManualRole = async (e: React.FormEvent) => {
+  const handleGrantManualAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setRoleActionError(null);
+    setAdminActionError(null);
     const cleanUid = manualUid.trim();
     if (!isValidSafeId(cleanUid)) {
-      setRoleActionError(
+      setAdminActionError(
         lang === 'my'
           ? 'မှန်ကန်သော Firebase User UID ထည့်သွင်းပါ။'
           : 'Please enter a valid Firebase User UID.'
       );
       return;
     }
-    if (manualRoleTarget === 'admin') {
-      await onGrantAdmin(cleanUid, manualName.trim() || 'Admin Account', manualEmail.trim());
-    } else {
-      await onGrantTeam(cleanUid, manualName.trim() || 'Team Account', manualEmail.trim());
-    }
+    await onGrantAdmin(cleanUid, manualName.trim() || 'Admin', manualEmail.trim());
     setManualUid('');
     setManualName('');
     setManualEmail('');
-  };
-
-  const handleAssignUserRole = async (
-    targetUid: string,
-    nextRole: AccountRole,
-    displayName: string,
-    email: string
-  ) => {
-    setUpdatingRoleUid(targetUid);
-    try {
-      await onSetAccountRole(targetUid, nextRole, displayName, email);
-    } finally {
-      setUpdatingRoleUid(null);
-    }
   };
 
   const copyMyUid = async () => {
@@ -238,142 +190,87 @@ export const TeamAdminView: React.FC<TeamAdminViewProps> = ({
   };
 
   const canManageRoster = !user || isAdmin;
-  const canViewRoster = !user || isAdmin || isTeamAccount;
-
-  const roleBadgeClass = !user
-    ? 'bg-amber-50 text-amber-800 border-amber-200'
-    : accountRole === 'admin'
-    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-    : accountRole === 'team'
-    ? 'bg-sky-50 text-sky-800 border-sky-200'
-    : 'bg-slate-100 text-slate-700 border-slate-200';
 
   return (
     <div className="space-y-6 max-w-5xl">
-      {/* Active Account Role & Scope Banner */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+      {/* Active Role & Scope Banner */}
+      <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">
             <div
               className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
-                !user
-                  ? 'bg-amber-100 text-amber-800'
-                  : accountRole === 'admin'
-                  ? 'bg-emerald-700 text-white'
-                  : accountRole === 'team'
-                  ? 'bg-sky-700 text-white'
-                  : 'bg-slate-900 text-white'
+                isAdmin ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'
               }`}
             >
-              {accountRole === 'admin' && user ? (
-                <ShieldCheck className="w-5 h-5" />
-              ) : accountRole === 'team' && user ? (
-                <Users className="w-5 h-5" />
-              ) : (
-                <UserIcon className="w-5 h-5" />
-              )}
+              {isAdmin ? <ShieldCheck className="w-5 h-5" /> : <Users className="w-5 h-5" />}
             </div>
             <div className="space-y-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-bold text-slate-900">
-                  {user
-                    ? isSuperAdmin
-                      ? lang === 'my'
-                        ? 'Admin အကောင့် (Super Admin)'
-                        : 'Admin Account (Super Admin)'
-                      : ACCOUNT_ROLE_LABELS[accountRole][lang]
+              <h2 className="text-base font-bold text-slate-900">
+                {user
+                  ? isSuperAdmin
+                    ? lang === 'my'
+                      ? 'Super Admin (လုပ်ငန်းပိုင်ရှင်)'
+                      : 'Super Admin'
+                    : isAdmin
+                    ? lang === 'my'
+                      ? 'Admin (စီမံခန့်ခွဲသူ)'
+                      : 'Admin'
                     : lang === 'my'
-                    ? 'Offline User မုဒ်'
-                    : 'Offline Local User Mode'}
-                </h2>
-                <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded-lg border text-[11px] font-semibold ${roleBadgeClass}`}
-                >
-                  {user ? accountRole.toUpperCase() : 'OFFLINE'}
-                </span>
-              </div>
+                    ? 'အကျိုးဆောင် (Agent)'
+                    : 'Agent'
+                  : lang === 'my'
+                  ? 'Offline စက်တွင်း မုဒ်'
+                  : 'Local Offline Workspace'}
+              </h2>
               <p className="text-xs text-slate-600 leading-relaxed">
                 {user ? (
-                  accountRole === 'admin' ? (
+                  isAdmin ? (
                     lang === 'my'
-                      ? 'Admin အကောင့်အနေဖြင့် အဖွဲ့သားအားလုံး၏ ဖောက်သည်၊ အိမ်ခြံမြေနှင့် Follow-up များကို စီမံနိုင်ပြီး အခြားအကောင့်များကို Admin / Team / User အဖြစ် သတ်မှတ်နိုင်ပါသည်။'
-                      : 'As an Admin Account, you oversee all agency data, manage the team roster, and assign Admin, Team, or User roles.'
-                  ) : accountRole === 'team' ? (
-                    lang === 'my'
-                      ? 'Team အကောင့်အနေဖြင့် အဖွဲ့လိုက် မျှဝေထားသော အိမ်ခြံမြေစာရင်းများနှင့် အဖွဲ့သားစာရင်းကို ကြည့်ရှုနိုင်ပြီး မိမိကိုယ်ပိုင် ဖောက်သည်များကို လုံခြုံစွာ စီမံနိုင်ပါသည်။'
-                      : 'As a Team Account, you can browse shared agency property listings and the team directory while keeping your client leads private.'
+                      ? 'အဖွဲ့သားအားလုံး၏ ဖောက်သည်၊ အိမ်ခြံမြေနှင့် Follow-up များကို ကြည့်ရှုစီမံနိုင်ပြီး Admin ခွင့်ပြုချက်များ ပေးအပ်နိုင်ပါသည်။'
+                      : 'You can oversee all team leads, properties, and follow-ups, and manage team roster & admin permissions.'
                   ) : (
                     lang === 'my'
-                      ? 'User အကောင့်အနေဖြင့် မိမိကိုယ်ပိုင် ဖောက်သည်၊ Follow-up နှင့် အိမ်ခြံမြေစာရင်းများကိုသာ သီးသန့်လုံခြုံစွာ မြင်/ပြင်ခွင့်ရှိပါသည်။ Team သို့မဟုတ် Admin အကောင့်ပြောင်းလိုပါက အောက်ပါ UID ကို Admin ထံ ပေးပို့ပါ။'
-                      : 'As a User Account, your clients, follow-ups, and properties are strictly private to you. Share your UID below with an Admin to upgrade to Team or Admin access.'
+                      ? 'သင့်ကိုယ်ပိုင် ဖောက်သည်၊ Follow-up နှင့် အိမ်ခြံမြေစာရင်းများကို လုံခြုံစွာ စီမံနိုင်ပါသည်။'
+                      : 'Your personal clients, follow-ups, and property listings are synced securely to your account.'
                   )
                 ) : lang === 'my' ? (
-                  'Admin Account, Team Account, သို့မဟုတ် User Account ဖြင့် Cloud Sync အသုံးပြုရန် အကောင့်ဝင်ရောက်ပါ။'
+                  'အဖွဲ့သားစာရင်းကို စက်ထဲတွင် မှတ်တမ်းတင်နိုင်ပြီး Cloud Sync အတွက် Offline & Sync မှ Google ဖြင့် ဝင်နိုင်ပါသည်။'
                 ) : (
-                  'Log in with Google to activate Admin, Team, or User Account permissions and Cloud Sync.'
+                  'Manage your team roster locally, or sign in with Google in Offline & Sync to enable Cloud Sync.'
                 )}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            {!user ? (
+          {user && isAdmin && (
+            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl shrink-0 self-start">
               <button
                 type="button"
-                onClick={onOpenLogin}
-                className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 cursor-pointer"
+                onClick={() => onChangeScope('all')}
+                className={`px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                  adminViewScope === 'all'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
               >
-                <LogIn className="w-4 h-4" />
-                <span>{t.loginButton}</span>
+                {lang === 'my' ? 'အဖွဲ့အားလုံး ဒေတာ' : 'All Team Data'}
               </button>
-            ) : (
-              <>
-                {(isAdmin || isTeamAccount) && (
-                  <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
-                    <button
-                      type="button"
-                      onClick={() => onChangeScope('all')}
-                      className={`px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                        adminViewScope === 'all'
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {isAdmin
-                        ? lang === 'my'
-                          ? 'အဖွဲ့အားလုံး ဒေတာ'
-                          : 'All Team Data'
-                        : lang === 'my'
-                        ? 'အဖွဲ့ အိမ်ခြံမြေအားလုံး'
-                        : 'Shared Properties'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onChangeScope('mine')}
-                      className={`px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                        adminViewScope === 'mine'
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {lang === 'my' ? 'ကျွန်ုပ်၏ ဒေတာသာ' : 'My Records Only'}
-                    </button>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void onSignOut()}
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-medium cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>{t.switchAccount}</span>
-                </button>
-              </>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={() => onChangeScope('mine')}
+                className={`px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                  adminViewScope === 'mine'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {lang === 'my' ? 'ကျွန်ုပ်၏ ဒေတာသာ' : 'My Records Only'}
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* User UID display for easy RBAC assignment */}
+        {/* User UID display for optional Admin assignment */}
         {user && (
           <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="min-w-0">
@@ -402,78 +299,22 @@ export const TeamAdminView: React.FC<TeamAdminViewProps> = ({
             </button>
           </div>
         )}
-        {/* 3-Tier Account Permissions Summary */}
-        <div className="pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-3">
-          {(
-            [
-              {
-                role: 'admin' as AccountRole,
-                icon: ShieldCheck,
-                color: 'text-emerald-700',
-                descMy: 'ဒေတာအားလုံး စီမံခွင့် + အဖွဲ့သားစာရင်း + Admin/Team/User ခွင့်ပြုခွင့်',
-                descEn: 'All team records + roster CRUD + assign Admin/Team/User roles',
-              },
-              {
-                role: 'team' as AccountRole,
-                icon: Users,
-                color: 'text-sky-700',
-                descMy: 'အဖွဲ့ အိမ်ခြံမြေအားလုံး ကြည့်ရှုခွင့် + အဖွဲ့သားစာရင်း + ကိုယ်ပိုင်ဖောက်သည်',
-                descEn: 'Shared agency properties + team directory + private client leads',
-              },
-              {
-                role: 'user' as AccountRole,
-                icon: UserIcon,
-                color: 'text-slate-700',
-                descMy: 'မိမိကိုယ်ပိုင် ဖောက်သည်၊ Follow-up နှင့် အိမ်ခြံမြေစာရင်းများသာ',
-                descEn: 'Strictly private personal leads, follow-ups, and property listings',
-              },
-            ]
-          ).map((tier) => {
-            const TierIcon = tier.icon;
-            const isCurrent = Boolean(user) && accountRole === tier.role;
-            return (
-              <div
-                key={tier.role}
-                className={`rounded-xl border p-3.5 space-y-1 ${
-                  isCurrent
-                    ? 'bg-slate-50 border-slate-400'
-                    : 'bg-white border-slate-200/80'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`inline-flex items-center gap-1.5 text-xs font-bold ${tier.color}`}>
-                    <TierIcon className="w-3.5 h-3.5 shrink-0" />
-                    <span>{ACCOUNT_ROLE_LABELS[tier.role][lang]}</span>
-                  </span>
-                  {isCurrent && (
-                    <span className="text-[10px] font-semibold text-emerald-700">
-                      {lang === 'my' ? 'လက်ရှိ' : 'Current'}
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-600 leading-relaxed">
-                  {lang === 'my' ? tier.descMy : tier.descEn}
-                </p>
-              </div>
-            );
-          })}
-        </div>
       </section>
 
-      {/* Admin-Only: Signed-In Accounts & 3-Tier Role Assignment */}
+      {/* Admin-Only: Signed-In Agents & Admin Permissions */}
       {user && isAdmin && (
         <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-slate-900">
                 {lang === 'my'
-                  ? 'ဝင်ရောက်ထားသော အကောင့်များ (Admin / Team / User သတ်မှတ်ရန်)'
-                  : 'Signed-In Accounts (Admin / Team / User Roles)'}
+                  ? 'ဝင်ရောက်ထားသော အကျိုးဆောင်များနှင့် Admin ခွင့်ပြုချက်'
+                  : 'Signed-In Agents & Admin Access'}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 {lang === 'my'
-                  ? 'Google ဖြင့် ဝင်ထားသော အကောင့်တစ်ခုချင်းစီကို Admin, Team သို့မဟုတ် User အကောင့်အဖြစ် တိုက်ရိုက်သတ်မှတ်နိုင်ပါသည်။'
-                  : 'Assign any signed-in Google account to Admin, Team, or User Account directly in Firestore.'}
+                  ? 'Google ဖြင့် ဝင်ထားသော အကောင့်များကို Admin ခွင့်ပြုခြင်း သို့မဟုတ် ပြန်ရုပ်သိမ်းခြင်း ပြုလုပ်နိုင်ပါသည်။'
+                  : 'Grant or revoke Admin permissions for signed-in Google accounts.'}
               </p>
             </div>
             <span className="text-xs font-mono text-slate-500 tabular-nums shrink-0">
@@ -485,18 +326,12 @@ export const TeamAdminView: React.FC<TeamAdminViewProps> = ({
             <ul className="divide-y divide-slate-100">
               {agentProfiles.map((prof) => {
                 const isSelf = prof.uid === user.uid;
-                const currentRole: AccountRole =
-                  adminUidSet.has(prof.uid) || (isSelf && isSuperAdmin)
-                    ? 'admin'
-                    : teamUidSet.has(prof.uid)
-                    ? 'team'
-                    : 'user';
+                const profIsAdmin = adminUidSet.has(prof.uid) || (isSelf && isSuperAdmin);
                 const stats = agentStatsMap.get(prof.uid) ?? {
                   customers: 0,
                   properties: 0,
                   followups: 0,
                 };
-                const busy = updatingRoleUid === prof.uid;
 
                 return (
                   <li
@@ -510,14 +345,16 @@ export const TeamAdminView: React.FC<TeamAdminViewProps> = ({
                         </p>
                         <span
                           className={`text-xs font-semibold ${
-                            currentRole === 'admin'
-                              ? 'text-emerald-700'
-                              : currentRole === 'team'
-                              ? 'text-sky-700'
-                              : 'text-slate-500'
+                            profIsAdmin ? 'text-emerald-700' : 'text-slate-500'
                           }`}
                         >
-                          {ACCOUNT_ROLE_LABELS[currentRole][lang]}
+                          {profIsAdmin
+                            ? lang === 'my'
+                              ? 'Admin'
+                              : 'Admin'
+                            : lang === 'my'
+                            ? 'အကျိုးဆောင်'
+                            : 'Agent'}
                         </span>
                       </div>
                       <p className="text-xs font-mono text-slate-400 truncate">{prof.uid}</p>
@@ -527,87 +364,45 @@ export const TeamAdminView: React.FC<TeamAdminViewProps> = ({
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl shrink-0">
-                      {(['admin', 'team', 'user'] as AccountRole[]).map((roleOption) => {
-                        const selected = currentRole === roleOption;
-                        const disabled = busy || (isSelf && isSuperAdmin && roleOption !== 'admin');
-                        return (
+                    {!isSelf && (
+                      <div className="shrink-0">
+                        {adminUidSet.has(prof.uid) ? (
                           <button
-                            key={roleOption}
                             type="button"
-                            disabled={disabled || selected}
-                            onClick={() =>
-                              void handleAssignUserRole(
-                                prof.uid,
-                                roleOption,
-                                prof.displayName,
-                                ''
-                              )
-                            }
-                            className={`px-3 py-1.5 min-h-[34px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:cursor-default ${
-                              selected
-                                ? roleOption === 'admin'
-                                  ? 'bg-emerald-700 text-white shadow-xs'
-                                  : roleOption === 'team'
-                                  ? 'bg-sky-700 text-white shadow-xs'
-                                  : 'bg-slate-900 text-white shadow-xs'
-                                : 'text-slate-600 hover:text-slate-900 disabled:opacity-40'
-                            }`}
+                            onClick={() => void onRevokeAdmin(prof.uid)}
+                            className="min-h-[38px] px-3.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-medium cursor-pointer"
                           >
-                            {roleOption === 'admin'
-                              ? 'Admin'
-                              : roleOption === 'team'
-                              ? 'Team'
-                              : 'User'}
+                            {lang === 'my' ? 'Admin ဖြုတ်ရန်' : 'Revoke Admin'}
                           </button>
-                        );
-                      })}
-                    </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void onGrantAdmin(prof.uid, prof.displayName, '')}
+                            className="min-h-[38px] px-3.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-medium cursor-pointer"
+                          >
+                            {lang === 'my' ? 'Admin ခွင့်ပြုရန်' : 'Make Admin'}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </li>
                 );
               })}
             </ul>
           )}
 
-          {/* Manual Grant Admin / Team by UID */}
+          {/* Manual Grant Admin by UID */}
           <form
-            onSubmit={handleGrantManualRole}
+            onSubmit={handleGrantManualAdmin}
             className="px-6 py-4 bg-slate-50/70 border-t border-slate-100 space-y-3"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-slate-700">
-                {lang === 'my'
-                  ? 'UID ဖြင့် Admin / Team အကောင့် တိုက်ရိုက်ခွင့်ပြုရန်'
-                  : 'Grant Admin or Team Account by User UID'}
-              </p>
-              <div className="inline-flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl self-start">
-                <button
-                  type="button"
-                  onClick={() => setManualRoleTarget('team')}
-                  className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    manualRoleTarget === 'team'
-                      ? 'bg-sky-700 text-white'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {ACCOUNT_ROLE_LABELS.team[lang]}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setManualRoleTarget('admin')}
-                  className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    manualRoleTarget === 'admin'
-                      ? 'bg-emerald-700 text-white'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {ACCOUNT_ROLE_LABELS.admin[lang]}
-                </button>
-              </div>
-            </div>
-
-            {roleActionError && (
-              <p className="text-xs text-rose-700 font-medium">{roleActionError}</p>
+            <p className="text-xs font-semibold text-slate-700">
+              {lang === 'my'
+                ? 'UID ဖြင့် Admin ခွင့်ပြုချက် တိုက်ရိုက်ထည့်ရန်'
+                : 'Grant Admin Access by User UID'}
+            </p>
+            {adminActionError && (
+              <p className="text-xs text-rose-700 font-medium">{adminActionError}</p>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input
@@ -641,83 +436,44 @@ export const TeamAdminView: React.FC<TeamAdminViewProps> = ({
               </div>
             </div>
 
-            {(admins.length > 0 || teamAccounts.length > 0) && (
-              <div className="pt-2 grid grid-cols-1 md:grid-cols-2 gap-3">
-                {admins.length > 0 && (
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-semibold text-emerald-800">
-                      {lang === 'my'
-                        ? 'Admin အကောင့်များ (/admins)'
-                        : 'Admin Accounts (/admins)'}
-                    </p>
-                    <div className="divide-y divide-slate-200/70 bg-white border border-slate-200 rounded-xl">
-                      {admins.map((adm) => (
-                        <div
-                          key={adm.userId}
-                          className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
+            {admins.length > 0 && (
+              <div className="pt-2 space-y-1.5">
+                <p className="text-[11px] font-semibold text-emerald-800">
+                  {lang === 'my' ? 'Admin အကောင့်များ' : 'Active Admins'}
+                </p>
+                <div className="divide-y divide-slate-200/70 bg-white border border-slate-200 rounded-xl">
+                  {admins.map((adm) => (
+                    <div
+                      key={adm.userId}
+                      className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-semibold text-slate-900">{adm.displayName}</span>
+                        {adm.email && <span className="text-slate-500 ml-2">{adm.email}</span>}
+                        <p className="font-mono text-[11px] text-slate-400 truncate">
+                          {adm.userId}
+                        </p>
+                      </div>
+                      {adm.userId !== user.uid && (
+                        <button
+                          type="button"
+                          onClick={() => void onRevokeAdmin(adm.userId)}
+                          className="text-xs text-rose-700 hover:underline shrink-0 cursor-pointer"
                         >
-                          <div className="min-w-0">
-                            <span className="font-semibold text-slate-900">{adm.displayName}</span>
-                            {adm.email && <span className="text-slate-500 ml-2">{adm.email}</span>}
-                            <p className="font-mono text-[11px] text-slate-400 truncate">
-                              {adm.userId}
-                            </p>
-                          </div>
-                          {adm.userId !== user.uid && (
-                            <button
-                              type="button"
-                              onClick={() => void onRevokeAdmin(adm.userId)}
-                              className="text-xs text-rose-700 hover:underline shrink-0 cursor-pointer"
-                            >
-                              {lang === 'my' ? 'ဖြုတ်ရန်' : 'Remove'}
-                            </button>
-                          )}
-                        </div>
-                      ))}
+                          {lang === 'my' ? 'ဖြုတ်ရန်' : 'Remove'}
+                        </button>
+                      )}
                     </div>
-                  </div>
-                )}
-
-                {teamAccounts.length > 0 && (
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-semibold text-sky-800">
-                      {lang === 'my'
-                        ? 'Team အကောင့်များ (/team_accounts)'
-                        : 'Team Accounts (/team_accounts)'}
-                    </p>
-                    <div className="divide-y divide-slate-200/70 bg-white border border-slate-200 rounded-xl">
-                      {teamAccounts.map((tm) => (
-                        <div
-                          key={tm.userId}
-                          className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
-                        >
-                          <div className="min-w-0">
-                            <span className="font-semibold text-slate-900">{tm.displayName}</span>
-                            {tm.email && <span className="text-slate-500 ml-2">{tm.email}</span>}
-                            <p className="font-mono text-[11px] text-slate-400 truncate">
-                              {tm.userId}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => void onRevokeTeam(tm.userId)}
-                            className="text-xs text-rose-700 hover:underline shrink-0 cursor-pointer"
-                          >
-                            {lang === 'my' ? 'ဖြုတ်ရန်' : 'Remove'}
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                  ))}
+                </div>
               </div>
             )}
           </form>
         </section>
       )}
 
-      {/* Agency Team Roster (Admins: full CRUD, Team Accounts: read-only, Local Mode: editable) */}
-      {canViewRoster && (
+      {/* Agency Team Roster */}
+      {canManageRoster && (
         <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
             <div>

@@ -26,11 +26,6 @@ service cloud.firestore {
         || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
-    function isTeamAccount() {
-      return isVerifiedUser()
-        && exists(/databases/$(database)/documents/team_accounts/$(request.auth.uid));
-    }
-
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -203,7 +198,6 @@ service cloud.firestore {
           && (
             getAfter(/databases/$(database)/documents/properties/$(propId)).data.ownerId == request.auth.uid
             || isAdmin()
-            || isTeamAccount()
           )
         );
     }
@@ -243,22 +237,10 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(adminUid);
     }
 
-    // --- Collection: /team_accounts/{teamUid} (Trusted RBAC Team Account Allowlist) ---
-    match /team_accounts/{teamUid} {
-      allow get: if isSignedIn() && isValidId(teamUid) && (isOwner(teamUid) || isAdmin());
-      allow list: if isAdmin();
-      allow create: if isAdmin()
-        && isValidId(teamUid)
-        && isValidAdminRecord(incoming(), teamUid)
-        && incoming().createdAt == request.time;
-      allow update: if false;
-      allow delete: if isAdmin() && isValidId(teamUid);
-    }
-
-    // --- Collection: /team_members/{memberId} (Agency Team Roster — Admin Managed, Team Readable) ---
+    // --- Collection: /team_members/{memberId} (Agency Team Roster — Admin Managed) ---
     match /team_members/{memberId} {
-      allow get: if (isAdmin() || isTeamAccount()) && isValidId(memberId);
-      allow list: if isAdmin() || isTeamAccount();
+      allow get: if isAdmin() && isValidId(memberId);
+      allow list: if isAdmin();
       allow create: if isAdmin()
         && isValidId(memberId)
         && isValidTeamMember(incoming())
@@ -315,8 +297,8 @@ service cloud.firestore {
 
     // --- Collection: /properties/{propertyId} ---
     match /properties/{propertyId} {
-      allow get: if isSignedIn() && isValidId(propertyId) && (isRecordOwnerOrAdmin(existing().ownerId) || isTeamAccount());
-      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin() || isTeamAccount());
+      allow get: if isSignedIn() && isValidId(propertyId) && isRecordOwnerOrAdmin(existing().ownerId);
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
       allow create: if isVerifiedUser()
         && isValidId(propertyId)
         && isValidProperty(incoming())

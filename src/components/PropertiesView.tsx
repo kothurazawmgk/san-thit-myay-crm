@@ -43,7 +43,6 @@ interface PropertiesViewProps {
   propertyPhotosMap: Record<string, StoredPropertyPhoto[]>;
   isOnline: boolean;
   isAdmin?: boolean;
-  currentUserId?: string | null;
   loading: boolean;
   onAddProperty: () => void;
   onEditProperty: (property: Property) => void;
@@ -121,7 +120,6 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
   propertyPhotosMap,
   isOnline,
   isAdmin = false,
-  currentUserId = null,
   loading,
   onAddProperty,
   onEditProperty,
@@ -284,9 +282,7 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {filtered.map((prop) => {
             const matchedCount = getMatchedLeadsCount(prop);
-            const canModify =
-              !currentUserId || isAdmin || prop.ownerId === currentUserId;
-            const isLocked = !canModify || (prop.status === 'sold' && !isAdmin);
+            const isLocked = prop.status === 'sold' && !isAdmin;
             const photos = propertyPhotosMap[prop.id] ?? [];
             const pinned = hasCoordinates(prop);
 
@@ -437,30 +433,19 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
                         ) : (
                           <span
                             className="inline-flex items-center gap-1 text-xs text-slate-400 px-2"
-                            title={
-                              !canModify
-                                ? lang === 'my'
-                                  ? 'အဖွဲ့ဝင် စာရင်း (ကြည့်ရှုရန်သာ)'
-                                  : 'Team Listing (View Only)'
-                                : t.lockedSoldNote
-                            }
+                            title={t.lockedSoldNote}
                           >
                             <Lock className="w-3.5 h-3.5" />
-                            {!canModify && (
-                              <span>{lang === 'my' ? 'အဖွဲ့စာရင်း' : 'Team'}</span>
-                            )}
                           </span>
                         )}
-                        {canModify && (
-                          <button
-                            type="button"
-                            onClick={() => void onDeleteProperty(prop.id)}
-                            className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
-                            aria-label={t.delete}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => void onDeleteProperty(prop.id)}
+                          className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                          aria-label={t.delete}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
                   </div>
