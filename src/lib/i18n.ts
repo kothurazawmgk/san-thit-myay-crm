@@ -2,6 +2,7 @@ import type {
   ClientType,
   FollowupChannel,
   FollowupStatus,
+  LandType,
   Language,
   LeadSource,
   LeadStage,
@@ -49,6 +50,13 @@ export const PROPERTY_TYPE_LABELS: Record<PropertyCategory, Record<Language, str
   land: { my: 'မြေကွက်', en: 'Land Plot' },
   apartment: { my: 'တိုက်ခန်း', en: 'Apartment' },
   commercial: { my: 'ဆိုင်ခန်း / ရုံးခန်း', en: 'Commercial' },
+};
+
+export const LAND_TYPE_LABELS: Record<Exclude<LandType, ''>, Record<Language, string>> = {
+  grant: { my: 'ဂရန်', en: 'Grant' },
+  grant_owner_name: { my: 'ဂရန်(အမည်ပေါက်)', en: 'Grant (Owner Name)' },
+  permit: { my: 'ပါမစ်', en: 'Permit' },
+  other: { my: 'အခြား', en: 'Other' },
 };
 
 export const SOURCE_LABELS: Record<LeadSource, Record<Language, string>> = {
@@ -114,8 +122,8 @@ export const COPY = {
     kpiProperties: 'ရရှိနိုင်သော အိမ်ခြံမြေ',
     kpiPipeline: 'ခန့်မှန်းတန်ဖိုး (သိန်း)',
     todaysFollowups: 'Follow-up များ',
-    pipelineBreakdown: 'အရောင်းအဆင့်အလိုက် ဖောက်သည်အရေအတွက်',
-    recentLeads: 'နောက်ဆုံးထည့်သွင်းထားသော ဖောက်သည်များ',
+    pipelineBreakdown: 'အရောင်းအဆင့်များ',
+    recentLeads: 'ဖောက်သည်များ',
     viewAll: 'အားလုံးကြည့်ရန်',
     overdue: 'နောက်ကျ',
     today: 'ယနေ့',
@@ -172,6 +180,8 @@ export const COPY = {
     fieldNextFollowup: 'နောက်တစ်ကြိမ် ဆက်သွယ်ရန်ရက်',
     fieldNotes: 'အသေးစိတ် မှတ်ချက်',
     fieldPropTitle: 'အိမ်ခြံမြေ ခေါင်းစဉ်',
+    fieldLandType: 'မြေအမျိုးအစား',
+    landTypeNone: '— ရွေးချယ်ရန် —',
     fieldListingMode: 'အရောင်း / အငှား',
     fieldPrice: 'ဈေးနှုန်း (သိန်း)',
     fieldArea: 'အကျယ်အဝန်း (ဥပမာ 40x60 ပေ)',
@@ -294,6 +304,8 @@ export const COPY = {
     fieldNextFollowup: 'Next Follow-up Date',
     fieldNotes: 'Detailed Notes',
     fieldPropTitle: 'Property Title',
+    fieldLandType: 'Land Type',
+    landTypeNone: '— Select —',
     fieldListingMode: 'Listing Type',
     fieldPrice: 'Price (MMK Lakhs)',
     fieldArea: 'Area / Dimensions (e.g. 40x60 ft)',

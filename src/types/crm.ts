@@ -17,6 +17,8 @@ export type PropertyCategory =
   | 'apartment'
   | 'commercial';
 
+export type LandType = '' | 'grant' | 'grant_owner_name' | 'permit' | 'other';
+
 export type LeadSource =
   | 'facebook'
   | 'phone'
@@ -72,6 +74,7 @@ export interface Property {
   ownerId: string;
   title: string;
   propertyType: PropertyCategory;
+  landType: LandType;
   listingMode: ListingMode;
   priceLakhs: number;
   township: string;

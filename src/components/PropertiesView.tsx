@@ -20,6 +20,7 @@ import {
 import {
   COPY,
   formatLakhs,
+  LAND_TYPE_LABELS,
   LISTING_MODE_LABELS,
   PROPERTY_STATUS_LABELS,
   PROPERTY_TYPE_LABELS,
@@ -141,12 +142,16 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
     return properties.filter((p) => {
       if (statusFilter !== 'all' && p.status !== statusFilter) return false;
       if (!q) return true;
+      const landLabelMy = p.landType ? LAND_TYPE_LABELS[p.landType].my.toLowerCase() : '';
+      const landLabelEn = p.landType ? LAND_TYPE_LABELS[p.landType].en.toLowerCase() : '';
       return (
         p.title.toLowerCase().includes(q) ||
         p.township.toLowerCase().includes(q) ||
         p.mapAddress.toLowerCase().includes(q) ||
         p.sellerName.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q)
+        p.description.toLowerCase().includes(q) ||
+        landLabelMy.includes(q) ||
+        landLabelEn.includes(q)
       );
     });
   }, [properties, search, statusFilter]);
@@ -301,6 +306,7 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
                       <span className="truncate">
                         {LISTING_MODE_LABELS[prop.listingMode][lang]} ·{' '}
                         {PROPERTY_TYPE_LABELS[prop.propertyType][lang]}
+                        {prop.landType ? ` · ${LAND_TYPE_LABELS[prop.landType][lang]}` : ''}
                       </span>
                       <span
                         className={`font-semibold shrink-0 ${

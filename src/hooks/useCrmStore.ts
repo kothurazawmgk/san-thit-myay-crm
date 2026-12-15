@@ -85,6 +85,7 @@ function readLocalStore(): LocalStoreData {
       properties: Array.isArray(parsed.properties)
         ? parsed.properties.map((p) => ({
             ...p,
+            landType: p.landType ?? '',
             latitude: Number(p.latitude ?? 0),
             longitude: Number(p.longitude ?? 0),
             mapAddress: String(p.mapAddress ?? ''),
@@ -287,6 +288,7 @@ export function useCrmStore() {
             ownerId: String(data.ownerId ?? uid),
             title: String(data.title ?? ''),
             propertyType: data.propertyType ?? 'condo',
+            landType: data.landType ?? '',
             listingMode: data.listingMode ?? 'sale',
             priceLakhs: Number(data.priceLakhs ?? 0),
             township: String(data.township ?? ''),

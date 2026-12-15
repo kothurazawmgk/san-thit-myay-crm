@@ -4,6 +4,7 @@ import type {
   FollowupChannel,
   FollowupInput,
   FollowupStatus,
+  LandType,
   LeadSource,
   LeadStage,
   ListingMode,
@@ -59,6 +60,13 @@ export const PROPERTY_CATEGORIES: PropertyCategory[] = [
   'apartment',
   'commercial',
 ];
+export const LAND_TYPES: Exclude<LandType, ''>[] = [
+  'grant',
+  'grant_owner_name',
+  'permit',
+  'other',
+];
+export const ALLOWED_LAND_TYPES: LandType[] = ['', ...LAND_TYPES];
 export const LEAD_SOURCES: LeadSource[] = [
   'facebook',
   'phone',
@@ -133,6 +141,7 @@ export function sanitizePropertyInput(input: PropertyInput): PropertyInput {
     propertyType: PROPERTY_CATEGORIES.includes(input.propertyType)
       ? input.propertyType
       : 'condo',
+    landType: ALLOWED_LAND_TYPES.includes(input.landType) ? input.landType : '',
     listingMode: LISTING_MODES.includes(input.listingMode) ? input.listingMode : 'sale',
     priceLakhs: clampNumber(input.priceLakhs, 0, FIELD_LIMITS.BUDGET_MAX),
     township: clampString(input.township, FIELD_LIMITS.TOWNSHIP_MAX),

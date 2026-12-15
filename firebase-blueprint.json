@@ -157,6 +157,10 @@
           "type": "string",
           "enum": ["condo", "villa", "land", "apartment", "commercial"]
         },
+        "landType": {
+          "type": "string",
+          "enum": ["", "grant", "grant_owner_name", "permit", "other"]
+        },
         "listingMode": {
           "type": "string",
           "enum": ["sale", "rent"]

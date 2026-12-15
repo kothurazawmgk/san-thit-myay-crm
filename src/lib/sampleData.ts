@@ -24,6 +24,7 @@ export function buildMyanmarSampleData(): SampleDataset {
         data: {
           title: 'Golden Valley Residence — 3BR Condo (1,680 sqft)',
           propertyType: 'condo',
+          landType: 'grant',
           listingMode: 'sale',
           priceLakhs: 4850,
           township: 'ဗဟန်း (Bahan)',
@@ -44,6 +45,7 @@ export function buildMyanmarSampleData(): SampleDataset {
         data: {
           title: 'မရမ်းကုန်း ၇ မိုင် ၂ ထပ် လုံးချင်းအိမ် (RC)',
           propertyType: 'villa',
+          landType: 'other',
           listingMode: 'sale',
           priceLakhs: 12500,
           township: 'မရမ်းကုန်း (Mayangone)',
@@ -64,6 +66,7 @@ export function buildMyanmarSampleData(): SampleDataset {
         data: {
           title: 'မြောက်ဒဂုံ ၃၅ ရပ်ကွက် ဂရန်အမည်ပေါက် မြေကွက်',
           propertyType: 'land',
+          landType: 'grant_owner_name',
           listingMode: 'sale',
           priceLakhs: 2150,
           township: 'မြောက်ဒဂုံ (North Dagon)',

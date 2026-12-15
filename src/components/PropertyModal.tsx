@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import {
   COPY,
+  LAND_TYPE_LABELS,
   LISTING_MODE_LABELS,
   MYANMAR_TOWNSHIPS,
   PROPERTY_STATUS_LABELS,
@@ -10,6 +11,7 @@ import {
 import type { StoredPropertyPhoto } from '../lib/photoStore';
 import {
   FIELD_LIMITS,
+  LAND_TYPES,
   LISTING_MODES,
   PROPERTY_CATEGORIES,
   PROPERTY_STATUSES,
@@ -33,6 +35,7 @@ function emptyPropertyForm(): PropertyInput {
   return {
     title: '',
     propertyType: 'condo',
+    landType: '',
     listingMode: 'sale',
     priceLakhs: 0,
     township: '',
@@ -71,6 +74,7 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
       setForm({
         title: initialProperty.title,
         propertyType: initialProperty.propertyType,
+        landType: initialProperty.landType ?? '',
         listingMode: initialProperty.listingMode,
         priceLakhs: initialProperty.priceLakhs,
         township: initialProperty.township,
@@ -156,7 +160,7 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="text-xs font-medium text-slate-700">{t.fieldListingMode}</label>
               <select
@@ -189,6 +193,27 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
                 {PROPERTY_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
                     {PROPERTY_TYPE_LABELS[cat][lang]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-slate-700">{t.fieldLandType}</label>
+              <select
+                value={form.landType}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    landType: e.target.value as PropertyInput['landType'],
+                  }))
+                }
+                className="w-full min-h-[44px] px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-600"
+              >
+                <option value="">{t.landTypeNone}</option>
+                {LAND_TYPES.map((lt) => (
+                  <option key={lt} value={lt}>
+                    {LAND_TYPE_LABELS[lt][lang]}
                   </option>
                 ))}
               </select>
