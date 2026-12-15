@@ -113,7 +113,7 @@ export const COPY = {
     kpiDueToday: 'ယနေ့ / နောက်ကျ Follow-up',
     kpiProperties: 'ရရှိနိုင်သော အိမ်ခြံမြေ',
     kpiPipeline: 'ခန့်မှန်းတန်ဖိုး (သိန်း)',
-    todaysFollowups: 'ယနေ့နှင့် နောက်ကျနေသော Follow-up များ',
+    todaysFollowups: 'Follow-up များ',
     pipelineBreakdown: 'အရောင်းအဆင့်အလိုက် ဖောက်သည်အရေအတွက်',
     recentLeads: 'နောက်ဆုံးထည့်သွင်းထားသော ဖောက်သည်များ',
     viewAll: 'အားလုံးကြည့်ရန်',
