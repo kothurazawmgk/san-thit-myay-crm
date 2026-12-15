@@ -8,6 +8,7 @@ import {
   Info,
   Languages,
   LayoutDashboard,
+  Menu,
   Pencil,
   Plus,
   ShieldCheck,
@@ -59,6 +60,9 @@ function CrmWorkspace() {
   // Inline brand rename state in header
   const [isEditingBrand, setIsEditingBrand] = useState(false);
   const [brandDraft, setBrandDraft] = useState('');
+
+  // Mobile slide-over navigation drawer state
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Google Maps Platform quota-exceeded banner state (Case A demo key Tier-2)
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
@@ -174,6 +178,13 @@ function CrmWorkspace() {
       ? t.addFollowup
       : t.addCustomer;
 
+  const mobileCompactActionLabel = lang === 'my' ? 'အသစ်' : 'New';
+
+  const navigateFromMobileMenu = (tab: ActiveTab) => {
+    setActiveTab(tab);
+    setMobileMenuOpen(false);
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
       {/* Desktop Sidebar Navigation (248px) */}
@@ -270,112 +281,203 @@ function CrmWorkspace() {
         </div>
       </aside>
 
+      {/* Mobile Slide-Over Menu Drawer (< lg) */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+          <aside
+            className="relative w-[280px] max-w-[84vw] bg-white h-full shadow-2xl flex flex-col pt-safe-mobile pb-safe z-10"
+            aria-label="Mobile Menu"
+          >
+            <div className="px-4 h-14 flex items-center justify-between gap-2 border-b border-slate-100 shrink-0">
+              <span className="text-base font-bold tracking-tight text-slate-900 font-display truncate">
+                {displayBrand}
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer"
+                aria-label={t.close}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Drawer Navigation">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => navigateFromMobileMenu(item.key)}
+                    className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.badgeCount !== undefined && (
+                      <span
+                        className={`text-xs font-mono tabular-nums ${
+                          active ? 'text-emerald-300' : 'text-rose-700 font-semibold'
+                        }`}
+                      >
+                        {item.badgeCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="p-4 border-t border-slate-100 space-y-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => navigateFromMobileMenu('sync')}
+                className="w-full text-left px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2 text-xs font-semibold">
+                  {!store.isEffectivelyOnline ? (
+                    <>
+                      <WifiOff className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                      <span className="text-amber-700 truncate">
+                        {!store.browserOnline ? t.offlineStatus : t.simulatedOfflineStatus}
+                      </span>
+                    </>
+                  ) : store.isCloudMode ? (
+                    <>
+                      <Cloud className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                      <span className="text-emerald-700 truncate">
+                        {store.pendingCloudWrites > 0
+                          ? `${t.syncPending} (${store.pendingCloudWrites})`
+                          : t.syncSynced}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <CloudOff className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      <span className="text-slate-600 truncate">{t.syncOfflineLocal}</span>
+                    </>
+                  )}
+                </div>
+                <p className="mt-1 text-[11px] text-slate-500 truncate">
+                  {store.user
+                    ? `${store.isAdmin ? 'Admin · ' : ''}${store.user.email}`
+                    : t.signInGoogle}
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleLanguage}
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Languages className="w-4 h-4" />
+                <span>{lang === 'my' ? 'Switch to English (EN)' : 'မြန်မာဘာသာသို့ ပြောင်းရန်'}</span>
+              </button>
+
+              <PWAInstallButton lang={lang} compact />
+            </div>
+          </aside>
+        </div>
+      )}
+
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-[248px] flex flex-col min-h-screen">
-        {/* Top Bar (Compact 56px mobile / 64px desktop) */}
-        <header className="sticky top-0 z-20 h-14 lg:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            {isEditingBrand ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void commitBrandEdit();
-                }}
-                className="flex items-center gap-1.5 min-w-0 max-w-sm w-full"
+        {/* Top Bar (Safe-area notch clearance + spacious 56px mobile / 64px desktop bar) */}
+        <header className="sticky top-0 z-20 pt-safe-mobile bg-white/95 backdrop-blur-md border-b border-slate-200 px-3.5 sm:px-6 lg:px-8">
+          <div className="h-14 lg:h-16 flex items-center justify-between gap-2.5 sm:gap-4">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="lg:hidden min-h-[40px] min-w-[40px] -ml-1 inline-flex items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
+                aria-label={lang === 'my' ? 'မီနူးဖွင့်ရန်' : 'Open menu'}
               >
-                <input
-                  type="text"
-                  autoFocus
-                  maxLength={120}
-                  value={brandDraft}
-                  onChange={(e) => setBrandDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') setIsEditingBrand(false);
-                  }}
-                  placeholder={lang === 'my' ? 'လုပ်ငန်းအမည် ထည့်ပါ...' : 'Enter workspace name...'}
-                  className="min-w-0 flex-1 h-9 px-3 text-sm font-semibold text-slate-900 bg-slate-50 border border-emerald-600 rounded-lg focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 transition-colors shrink-0 cursor-pointer"
-                  aria-label={t.save}
-                >
-                  <Check className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsEditingBrand(false)}
-                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors shrink-0 cursor-pointer"
-                  aria-label={t.cancel}
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </form>
-            ) : (
-              <div className="flex items-center gap-2 min-w-0">
-                <button
-                  type="button"
-                  onClick={startEditingBrand}
-                  className="group inline-flex items-center gap-1.5 min-w-0 rounded-lg py-1 px-1.5 -ml-1.5 hover:bg-slate-100 transition-colors cursor-pointer"
-                  title={lang === 'my' ? 'နာမည်ပြောင်းရန် နှိပ်ပါ' : 'Click to rename'}
-                >
-                  <span className="text-base lg:text-lg font-bold tracking-tight text-slate-900 font-display truncate">
-                    {displayBrand}
-                  </span>
-                  <Pencil className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-700 shrink-0 transition-colors" />
-                </button>
-                <span className="hidden lg:inline text-slate-300 shrink-0" aria-hidden="true">
-                  /
-                </span>
-                <h1 className="hidden lg:block text-sm font-medium text-slate-500 truncate">
-                  {activeTitle}
-                </h1>
-              </div>
-            )}
-          </div>
+                <Menu className="w-5 h-5" />
+              </button>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveTab('team')}
-              className={`lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
-                activeTab === 'team'
-                  ? 'border-emerald-700 bg-emerald-50 text-emerald-700'
-                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-              }`}
-              aria-label={t.navTeam}
-              title={t.navTeam}
-            >
-              <ShieldCheck className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('about')}
-              className={`lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
-                activeTab === 'about'
-                  ? 'border-emerald-700 bg-emerald-50 text-emerald-700'
-                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-              }`}
-              aria-label={t.navAbout}
-              title={t.navAbout}
-            >
-              <Info className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={toggleLanguage}
-              className="lg:hidden min-h-[40px] px-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 whitespace-nowrap cursor-pointer"
-            >
-              {lang === 'my' ? 'EN' : 'မြန်မာ'}
-            </button>
-            <button
-              type="button"
-              onClick={handlePrimaryAction}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs sm:text-sm font-medium hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Plus className="w-4 h-4 shrink-0" />
-              <span>{primaryActionLabel}</span>
-            </button>
+              {isEditingBrand ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void commitBrandEdit();
+                  }}
+                  className="flex items-center gap-1.5 min-w-0 max-w-sm w-full"
+                >
+                  <input
+                    type="text"
+                    autoFocus
+                    maxLength={120}
+                    value={brandDraft}
+                    onChange={(e) => setBrandDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setIsEditingBrand(false);
+                    }}
+                    placeholder={lang === 'my' ? 'လုပ်ငန်းအမည် ထည့်ပါ...' : 'Enter workspace name...'}
+                    className="min-w-0 flex-1 h-9 px-3 text-sm font-semibold text-slate-900 bg-slate-50 border border-emerald-600 rounded-lg focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 transition-colors shrink-0 cursor-pointer"
+                    aria-label={t.save}
+                  >
+                    <Check className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingBrand(false)}
+                    className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors shrink-0 cursor-pointer"
+                    aria-label={t.cancel}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </form>
+              ) : (
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={startEditingBrand}
+                    className="group inline-flex items-center gap-1.5 min-w-0 max-w-full rounded-lg py-1 px-1.5 -ml-1 hover:bg-slate-100 transition-colors cursor-pointer"
+                    title={lang === 'my' ? 'နာမည်ပြောင်းရန် နှိပ်ပါ' : 'Click to rename'}
+                  >
+                    <span className="text-[15px] sm:text-base lg:text-lg font-bold tracking-tight text-slate-900 font-display truncate">
+                      {displayBrand}
+                    </span>
+                    <Pencil className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-700 shrink-0 transition-colors" />
+                  </button>
+                  <span className="hidden lg:inline text-slate-300 shrink-0" aria-hidden="true">
+                    /
+                  </span>
+                  <h1 className="hidden lg:block text-sm font-medium text-slate-500 truncate">
+                    {activeTitle}
+                  </h1>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handlePrimaryAction}
+                className="inline-flex items-center gap-1 sm:gap-1.5 h-9 sm:min-h-[40px] px-3 sm:px-4 rounded-xl bg-emerald-700 text-white text-xs sm:text-sm font-medium hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                aria-label={primaryActionLabel}
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span className="sm:hidden">{mobileCompactActionLabel}</span>
+                <span className="hidden sm:inline">{primaryActionLabel}</span>
+              </button>
+            </div>
           </div>
         </header>
 

@@ -24,3 +24,13 @@
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+.pt-safe-mobile {
+  padding-top: max(env(safe-area-inset-top, 0px), 6px);
+}
+
+@media (min-width: 1024px) {
+  .pt-safe-mobile {
+    padding-top: 0px;
+  }
+}

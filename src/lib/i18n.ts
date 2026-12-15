@@ -95,7 +95,7 @@ export const TEAM_STATUS_LABELS: Record<TeamMemberStatus, Record<Language, strin
 
 export const COPY = {
   my: {
-    brand: 'SanThitMyay CRM',
+    brand: 'ဆန်းသစ်မြေ CRM',
     navOverview: 'ခြုံငုံကြည့်ရန်',
     navCustomers: 'ဖောက်သည်များ',
     navFollowups: 'Follow-up',
@@ -210,7 +210,7 @@ export const COPY = {
     aboutCopied: 'ကူးယူပြီးပါပြီ',
   },
   en: {
-    brand: 'SanThitMyay CRM',
+    brand: 'San Thit Myay',
     navOverview: 'Overview',
     navCustomers: 'Clients',
     navFollowups: 'Follow-ups',
