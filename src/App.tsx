@@ -8,6 +8,7 @@ import {
   Info,
   Languages,
   LayoutDashboard,
+  LogOut,
   Menu,
   Pencil,
   Plus,
@@ -63,6 +64,10 @@ function CrmWorkspace() {
 
   // Mobile slide-over navigation drawer state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Exit confirmation and exited state
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const [hasExited, setHasExited] = useState(false);
 
   // Google Maps Platform quota-exceeded banner state (Case A demo key Tier-2)
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
@@ -185,6 +190,46 @@ function CrmWorkspace() {
     setMobileMenuOpen(false);
   };
 
+  const openExitConfirm = () => {
+    setMobileMenuOpen(false);
+    setExitConfirmOpen(true);
+  };
+
+  const handleConfirmExit = () => {
+    setExitConfirmOpen(false);
+    setHasExited(true);
+    try {
+      window.close();
+    } catch {
+      // Browsers may block window.close() for non-script-opened tabs; exited screen remains visible
+    }
+  };
+
+  if (hasExited) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6 pt-safe-mobile pb-safe">
+        <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-sm p-6 text-center space-y-5">
+          <img
+            src="/icon-192.png"
+            alt={displayBrand}
+            className="w-16 h-16 mx-auto rounded-2xl border border-slate-100 shadow-xs object-cover"
+          />
+          <div className="space-y-2">
+            <h1 className="text-lg font-bold text-slate-900 font-display">{t.exitedTitle}</h1>
+            <p className="text-sm text-slate-500 leading-relaxed">{t.exitedDesc}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setHasExited(false)}
+            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-medium hover:bg-emerald-800 transition-colors cursor-pointer"
+          >
+            {t.reopenApp}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
       {/* Desktop Sidebar Navigation (248px) */}
@@ -278,6 +323,15 @@ function CrmWorkspace() {
           </div>
 
           <PWAInstallButton lang={lang} compact />
+
+          <button
+            type="button"
+            onClick={openExitConfirm}
+            className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-rose-200 bg-rose-50/70 text-xs font-semibold text-rose-700 hover:bg-rose-100/80 hover:border-rose-300 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            <span>{t.exitApp}</span>
+          </button>
         </div>
       </aside>
 
@@ -387,6 +441,15 @@ function CrmWorkspace() {
               </button>
 
               <PWAInstallButton lang={lang} compact />
+
+              <button
+                type="button"
+                onClick={openExitConfirm}
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-rose-200 bg-rose-50/70 text-xs font-semibold text-rose-700 hover:bg-rose-100/80 hover:border-rose-300 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 shrink-0" />
+                <span>{t.exitApp}</span>
+              </button>
             </div>
           </aside>
         </div>
@@ -726,6 +789,56 @@ function CrmWorkspace() {
           await store.createFollowup(data);
         }}
       />
+
+      {exitConfirmOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="exit-confirm-title"
+          onClick={() => setExitConfirmOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-xl p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">
+                <LogOut className="w-5 h-5 text-rose-700" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2
+                  id="exit-confirm-title"
+                  className="text-base font-bold text-slate-900 font-display"
+                >
+                  {t.exitConfirmTitle}
+                </h2>
+                <p className="mt-1 text-sm text-slate-600 leading-relaxed">
+                  {t.exitConfirmBody}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setExitConfirmOpen(false)}
+                className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                {t.cancel}
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmExit}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 shrink-0" />
+                <span>{t.exitConfirmAction}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

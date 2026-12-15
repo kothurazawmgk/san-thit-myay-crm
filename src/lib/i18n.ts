@@ -208,6 +208,13 @@ export const COPY = {
     aboutPhoneLabel: 'ဆက်သွယ်ရန် ဖုန်းနံပါတ်',
     aboutCopyPhone: 'နံပါတ်ကူးယူရန်',
     aboutCopied: 'ကူးယူပြီးပါပြီ',
+    exitApp: 'App မှ ထွက်ရန် (Exit)',
+    exitConfirmTitle: 'App မှ ထွက်ရန်',
+    exitConfirmBody: 'App မှ ထွက်ရန် သေချာပါသလား? သိမ်းဆည်းထားသော ဒေတာများ စက်ထဲတွင် လုံခြုံစွာ ရှိနေပါမည်။',
+    exitConfirmAction: 'ထွက်မည် (Exit)',
+    exitedTitle: 'App မှ ထွက်ပြီးပါပြီ',
+    exitedDesc: 'ဤစာမျက်နှာကို ပိတ်နိုင်ပါပြီ သို့မဟုတ် အောက်ပါခလုတ်ကိုနှိပ်ပြီး ပြန်လည်ဖွင့်နိုင်ပါသည်။',
+    reopenApp: 'App ပြန်ဖွင့်ရန်',
   },
   en: {
     brand: 'San Thit Myay',
@@ -323,6 +330,13 @@ export const COPY = {
     aboutPhoneLabel: 'Contact Phone',
     aboutCopyPhone: 'Copy Number',
     aboutCopied: 'Copied',
+    exitApp: 'Exit App',
+    exitConfirmTitle: 'Exit App',
+    exitConfirmBody: 'Are you sure you want to exit? Your saved data remains safely stored on this device.',
+    exitConfirmAction: 'Exit',
+    exitedTitle: 'You have exited the app',
+    exitedDesc: 'You can safely close this window or tab now, or reopen the app below.',
+    reopenApp: 'Reopen App',
   },
 } as const;
 
