@@ -593,14 +593,12 @@ function CrmWorkspace() {
               followups={store.followups}
               loading={store.loadingCloud}
               onNavigate={setActiveTab}
-              onAddCustomer={openAddCustomer}
               onAddFollowup={openAddFollowup}
               onSelectCustomer={(c) => {
                 setSelectedCustomerId(c.id);
                 setActiveTab('customers');
               }}
               onCompleteFollowup={(id, note) => store.completeFollowup(id, 'completed', note)}
-              onLoadSampleData={store.loadSampleData}
             />
           )}
 

@@ -3,10 +3,8 @@ import {
   ArrowRight,
   CalendarClock,
   Check,
-  Database,
   Phone,
   Plus,
-  UserPlus,
 } from 'lucide-react';
 import {
   CHANNEL_LABELS,
@@ -32,11 +30,9 @@ interface OverviewViewProps {
   followups: Followup[];
   loading: boolean;
   onNavigate: (tab: ActiveTab) => void;
-  onAddCustomer: () => void;
   onAddFollowup: (customerId?: string) => void;
   onSelectCustomer: (customer: Customer) => void;
   onCompleteFollowup: (id: string, note: string) => Promise<void>;
-  onLoadSampleData: () => Promise<void>;
 }
 
 const STAGE_BAR_COLORS: Record<LeadStage, string> = {
@@ -55,17 +51,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   followups,
   loading,
   onNavigate,
-  onAddCustomer,
   onAddFollowup,
   onSelectCustomer,
   onCompleteFollowup,
-  onLoadSampleData,
 }) => {
   const t = COPY[lang];
   const today = getTodayISO();
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [outcomeDraft, setOutcomeDraft] = useState('');
-  const [seeding, setSeeding] = useState(false);
 
   const dueFollowups = useMemo(() => {
     return followups
@@ -112,17 +105,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     setCompletingId(null);
     setOutcomeDraft('');
   };
-
-  const handleLoadSample = async () => {
-    setSeeding(true);
-    try {
-      await onLoadSampleData();
-    } finally {
-      setSeeding(false);
-    }
-  };
-
-  const isEmpty = !loading && customers.length === 0 && properties.length === 0;
 
   return (
     <div className="space-y-8">
@@ -194,43 +176,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </p>
         </div>
       </section>
-
-      {/* First-Time Empty State with Explicit Sample Data Action */}
-      {isEmpty && (
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="space-y-1.5 max-w-xl">
-            <h2 className="text-lg font-semibold text-slate-900">
-              {lang === 'my'
-                ? 'အိမ်ခြံမြေ CRM စတင်အသုံးပြုရန် အသင့်ဖြစ်ပါပြီ'
-                : 'Your Real Estate CRM workspace is ready'}
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              {lang === 'my'
-                ? 'ဖောက်သည်အသစ် စတင်ထည့်သွင်းနိုင်သလို ရန်ကုန်အိမ်ခြံမြေ နမူနာဒေတာများထည့်ပြီး Offline နှင့် Cloud Sync စနစ်ကို ချက်ချင်းစမ်းသပ်ကြည့်နိုင်ပါသည်။'
-                : 'Add your first buyer or owner lead, or populate realistic Yangon real estate sample records to explore follow-ups, matching, and offline sync.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={handleLoadSample}
-              disabled={seeding}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm font-medium hover:bg-slate-50 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50"
-            >
-              <Database className="w-4 h-4" />
-              <span>{seeding ? '...' : t.loadSample}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onAddCustomer}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-medium hover:bg-emerald-800 transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>{t.addCustomer}</span>
-            </button>
-          </div>
-        </section>
-      )}
 
       {/* Main 2-Column Workspace Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
