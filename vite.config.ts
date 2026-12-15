@@ -3,57 +3,33 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
-import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
-      VitePWA({
-        registerType: 'autoUpdate',
-        injectRegister: false,
-        manifest: false,
-        filename: 'sw.js',
-        workbox: {
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2,json}'],
-          navigateFallbackDenylist: [/^\/\.well-known\//],
-          runtimeCaching: [
-            {
-              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'google-fonts-cache',
-                expiration: {
-                  maxEntries: 10,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'gstatic-fonts-cache',
-                expiration: {
-                  maxEntries: 20,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-          ],
+      // Stamps a unique build version into dist/sw.js on every production build
+      // so browsers detect new deployments immediately and auto-activate the updated SW.
+      {
+        name: 'stamp-sw-build-version',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) {
+            return;
+          }
+          const distSwPath = path.resolve(__dirname, 'dist', 'sw.js');
+          if (fs.existsSync(distSwPath)) {
+            const buildStamp = `build-${Date.now()}`;
+            const content = fs.readFileSync(distSwPath, 'utf8');
+            const updated = content.replace(
+              /const CACHE_NAME = '[^']+';/,
+              `const CACHE_NAME = 'santhitmyay-crm-${buildStamp}';`
+            );
+            fs.writeFileSync(distSwPath, `// ${buildStamp}\n${updated}`, 'utf8');
+          }
         },
-        devOptions: {
-          enabled: false,
-        },
-      }),
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

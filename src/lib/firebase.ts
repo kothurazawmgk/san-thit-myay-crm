@@ -12,8 +12,9 @@ import {
   getDocFromServer,
   getFirestore,
   initializeFirestore,
+  memoryLocalCache,
   persistentLocalCache,
-  persistentMultipleTabManager,
+  persistentSingleTabManager,
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -27,7 +28,7 @@ function createOfflineFirstFirestore(): Firestore {
       {
         experimentalForceLongPolling: true,
         localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
+          tabManager: persistentSingleTabManager({ forceOwnership: true }),
         }),
       },
       firebaseConfig.firestoreDatabaseId
@@ -38,6 +39,7 @@ function createOfflineFirstFirestore(): Firestore {
         app,
         {
           experimentalForceLongPolling: true,
+          localCache: memoryLocalCache(),
         },
         firebaseConfig.firestoreDatabaseId
       );
