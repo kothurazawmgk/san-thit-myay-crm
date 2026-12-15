@@ -36,6 +36,8 @@ export type FollowupStatus = 'pending' | 'completed' | 'cancelled';
 
 export type TeamRole = 'admin' | 'agent';
 
+export type AccountRole = 'admin' | 'team' | 'user';
+
 export type TeamMemberStatus = 'active' | 'inactive';
 
 export type ActiveTab =
@@ -138,6 +140,14 @@ export interface TeamMember {
 }
 
 export interface AdminRecord {
+  userId: string;
+  email: string;
+  displayName: string;
+  addedBy: string;
+  createdAtMs: number;
+}
+
+export interface TeamAccountRecord {
   userId: string;
   email: string;
   displayName: string;

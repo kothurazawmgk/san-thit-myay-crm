@@ -1,4 +1,5 @@
 import type {
+  AccountRole,
   ClientType,
   FollowupChannel,
   FollowupStatus,
@@ -94,6 +95,12 @@ export const FOLLOWUP_STATUS_LABELS: Record<FollowupStatus, Record<Language, str
 export const TEAM_ROLE_LABELS: Record<TeamRole, Record<Language, string>> = {
   admin: { my: 'Admin (စီမံခန့်ခွဲသူ)', en: 'Admin' },
   agent: { my: 'အကျိုးဆောင် (Agent)', en: 'Agent' },
+};
+
+export const ACCOUNT_ROLE_LABELS: Record<AccountRole, Record<Language, string>> = {
+  admin: { my: 'Admin အကောင့်', en: 'Admin Account' },
+  team: { my: 'Team အကောင့်', en: 'Team Account' },
+  user: { my: 'User အကောင့်', en: 'User Account' },
 };
 
 export const TEAM_STATUS_LABELS: Record<TeamMemberStatus, Record<Language, string>> = {
@@ -225,6 +232,11 @@ export const COPY = {
     exitedTitle: 'App မှ ထွက်ပြီးပါပြီ',
     exitedDesc: 'ဤစာမျက်နှာကို ပိတ်နိုင်ပါပြီ သို့မဟုတ် အောက်ပါခလုတ်ကိုနှိပ်ပြီး ပြန်လည်ဖွင့်နိုင်ပါသည်။',
     reopenApp: 'App ပြန်ဖွင့်ရန်',
+    loginButton: 'အကောင့်ဝင်ရန် (Log In)',
+    switchAccount: 'အကောင့်ပြောင်း / ထွက်ရန်',
+    loginTitle: 'အကောင့်ဝင်ရောက်ရန်',
+    loginSubtitle: 'မိမိအသုံးပြုမည့် အကောင့်အမျိုးအစားကို ရွေးချယ်ပြီး Google အကောင့်ဖြင့် ဝင်ရောက်ပါ။',
+    continueOffline: 'အော့ဖ်လိုင်း (User Mode) ဖြင့် ဆက်သုံးရန်',
   },
   en: {
     brand: 'San Thit Myay',
@@ -349,6 +361,11 @@ export const COPY = {
     exitedTitle: 'You have exited the app',
     exitedDesc: 'You can safely close this window or tab now, or reopen the app below.',
     reopenApp: 'Reopen App',
+    loginButton: 'Log In',
+    switchAccount: 'Sign Out / Switch Account',
+    loginTitle: 'Sign in to CRM',
+    loginSubtitle: 'Choose your workspace account tier and sign in with your Google account.',
+    continueOffline: 'Continue Offline (Local User Mode)',
   },
 } as const;
 
