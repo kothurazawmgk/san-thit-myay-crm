@@ -1,6 +1,7 @@
 import type {
   ClientType,
   CustomerInput,
+  FacingDirection,
   FollowupChannel,
   FollowupInput,
   FollowupStatus,
@@ -41,6 +42,8 @@ export const FIELD_LIMITS = {
   FOLLOWUP_OUTCOME_MAX: 800,
   TEAM_NOTES_MAX: 500,
   BUDGET_MAX: 10000000,
+  SQUARE_FEET_MAX: 120,
+  PRICE_PER_SQFT_MAX: 120,
   BEDROOMS_MAX: 50,
 } as const;
 
@@ -64,9 +67,19 @@ export const LAND_TYPES: Exclude<LandType, ''>[] = [
   'grant',
   'grant_owner_name',
   'permit',
+  'village_land',
+  'freehold',
+  'farmland',
   'other',
 ];
 export const ALLOWED_LAND_TYPES: LandType[] = ['', ...LAND_TYPES];
+export const FACING_DIRECTIONS: Exclude<FacingDirection, ''>[] = [
+  'east',
+  'west',
+  'south',
+  'north',
+];
+export const ALLOWED_FACING_DIRECTIONS: FacingDirection[] = ['', ...FACING_DIRECTIONS];
 export const LEAD_SOURCES: LeadSource[] = [
   'facebook',
   'phone',
@@ -142,10 +155,13 @@ export function sanitizePropertyInput(input: PropertyInput): PropertyInput {
       ? input.propertyType
       : 'condo',
     landType: ALLOWED_LAND_TYPES.includes(input.landType) ? input.landType : '',
+    facing: ALLOWED_FACING_DIRECTIONS.includes(input.facing) ? input.facing : '',
     listingMode: LISTING_MODES.includes(input.listingMode) ? input.listingMode : 'sale',
     priceLakhs: clampNumber(input.priceLakhs, 0, FIELD_LIMITS.BUDGET_MAX),
     township: clampString(input.township, FIELD_LIMITS.TOWNSHIP_MAX),
     areaSize: clampString(input.areaSize, FIELD_LIMITS.AREA_SIZE_MAX),
+    squareFeet: clampString(String(input.squareFeet ?? ''), FIELD_LIMITS.SQUARE_FEET_MAX),
+    pricePerSqft: clampString(String(input.pricePerSqft ?? ''), FIELD_LIMITS.PRICE_PER_SQFT_MAX),
     bedrooms: clampNumber(input.bedrooms, 0, FIELD_LIMITS.BEDROOMS_MAX),
     sellerName: clampString(input.sellerName, FIELD_LIMITS.DISPLAY_NAME_MAX),
     sellerPhone: clampString(input.sellerPhone, FIELD_LIMITS.PHONE_MAX),

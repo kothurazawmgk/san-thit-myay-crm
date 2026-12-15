@@ -1,5 +1,6 @@
 import type {
   ClientType,
+  FacingDirection,
   FollowupChannel,
   FollowupStatus,
   LandType,
@@ -56,7 +57,17 @@ export const LAND_TYPE_LABELS: Record<Exclude<LandType, ''>, Record<Language, st
   grant: { my: 'ဂရန်', en: 'Grant' },
   grant_owner_name: { my: 'ဂရန်(အမည်ပေါက်)', en: 'Grant (Owner Name)' },
   permit: { my: 'ပါမစ်', en: 'Permit' },
+  village_land: { my: 'ရွာမြေ', en: 'Village Land' },
+  freehold: { my: 'ဘိုးဘွားပိုင်မြေ', en: 'Freehold / Ancestral Land' },
+  farmland: { my: 'လယ်မြေ', en: 'Farmland' },
   other: { my: 'အခြား', en: 'Other' },
+};
+
+export const FACING_LABELS: Record<Exclude<FacingDirection, ''>, Record<Language, string>> = {
+  east: { my: 'အရှေ့', en: 'East' },
+  west: { my: 'အနောက်', en: 'West' },
+  south: { my: 'တောင်', en: 'South' },
+  north: { my: 'မြောက်', en: 'North' },
 };
 
 export const SOURCE_LABELS: Record<LeadSource, Record<Language, string>> = {
@@ -182,9 +193,15 @@ export const COPY = {
     fieldPropTitle: 'အိမ်ခြံမြေ ခေါင်းစဉ်',
     fieldLandType: 'မြေအမျိုးအစား',
     landTypeNone: '— ရွေးချယ်ရန် —',
+    fieldFacing: 'အလှည့်',
+    facingNone: '— ရွေးချယ်ရန် —',
     fieldListingMode: 'အရောင်း / အငှား',
     fieldPrice: 'ဈေးနှုန်း (သိန်း)',
     fieldArea: 'အကျယ်အဝန်း (ဥပမာ 40x60 ပေ)',
+    fieldSquareFeet: 'စတုရန်းပေ (Sqft)',
+    fieldPricePerSqft: 'တစ်စတုရန်းပေစျေးနှုန်း',
+    sqftUnit: 'စတုရန်းပေ',
+    autoCalc: 'တွက်ရန်',
     fieldBedrooms: 'အိပ်ခန်းအရေအတွက်',
     fieldSellerName: 'ပိုင်ရှင် / အကျိုးဆောင်အမည်',
     fieldSellerPhone: 'ပိုင်ရှင် ဖုန်းနံပါတ်',
@@ -306,9 +323,15 @@ export const COPY = {
     fieldPropTitle: 'Property Title',
     fieldLandType: 'Land Type',
     landTypeNone: '— Select —',
+    fieldFacing: 'Facing Direction',
+    facingNone: '— Select —',
     fieldListingMode: 'Listing Type',
     fieldPrice: 'Price (MMK Lakhs)',
     fieldArea: 'Area / Dimensions (e.g. 40x60 ft)',
+    fieldSquareFeet: 'Square Feet (Sqft)',
+    fieldPricePerSqft: 'Price per Sqft',
+    sqftUnit: 'sqft',
+    autoCalc: 'Auto',
     fieldBedrooms: 'Bedrooms',
     fieldSellerName: 'Owner / Agent Name',
     fieldSellerPhone: 'Owner Phone',

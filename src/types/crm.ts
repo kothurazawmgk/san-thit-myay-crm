@@ -17,7 +17,17 @@ export type PropertyCategory =
   | 'apartment'
   | 'commercial';
 
-export type LandType = '' | 'grant' | 'grant_owner_name' | 'permit' | 'other';
+export type LandType =
+  | ''
+  | 'grant'
+  | 'grant_owner_name'
+  | 'permit'
+  | 'village_land'
+  | 'freehold'
+  | 'farmland'
+  | 'other';
+
+export type FacingDirection = '' | 'east' | 'west' | 'south' | 'north';
 
 export type LeadSource =
   | 'facebook'
@@ -75,10 +85,13 @@ export interface Property {
   title: string;
   propertyType: PropertyCategory;
   landType: LandType;
+  facing: FacingDirection;
   listingMode: ListingMode;
   priceLakhs: number;
   township: string;
   areaSize: string;
+  squareFeet: string;
+  pricePerSqft: string;
   bedrooms: number;
   sellerName: string;
   sellerPhone: string;

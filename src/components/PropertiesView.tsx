@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import {
   COPY,
+  FACING_LABELS,
   formatLakhs,
   LAND_TYPE_LABELS,
   LISTING_MODE_LABELS,
@@ -144,14 +145,20 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
       if (!q) return true;
       const landLabelMy = p.landType ? LAND_TYPE_LABELS[p.landType].my.toLowerCase() : '';
       const landLabelEn = p.landType ? LAND_TYPE_LABELS[p.landType].en.toLowerCase() : '';
+      const facingLabelMy = p.facing ? FACING_LABELS[p.facing].my.toLowerCase() : '';
+      const facingLabelEn = p.facing ? FACING_LABELS[p.facing].en.toLowerCase() : '';
       return (
         p.title.toLowerCase().includes(q) ||
         p.township.toLowerCase().includes(q) ||
         p.mapAddress.toLowerCase().includes(q) ||
         p.sellerName.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
+        p.squareFeet.toLowerCase().includes(q) ||
+        p.pricePerSqft.toLowerCase().includes(q) ||
         landLabelMy.includes(q) ||
-        landLabelEn.includes(q)
+        landLabelEn.includes(q) ||
+        facingLabelMy.includes(q) ||
+        facingLabelEn.includes(q)
       );
     });
   }, [properties, search, statusFilter]);
@@ -307,6 +314,7 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
                         {LISTING_MODE_LABELS[prop.listingMode][lang]} ·{' '}
                         {PROPERTY_TYPE_LABELS[prop.propertyType][lang]}
                         {prop.landType ? ` · ${LAND_TYPE_LABELS[prop.landType][lang]}` : ''}
+                        {prop.facing ? ` · ${FACING_LABELS[prop.facing][lang]}` : ''}
                       </span>
                       <span
                         className={`font-semibold shrink-0 ${
@@ -325,12 +333,35 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
                       {prop.title}
                     </h3>
 
-                    <p className="text-lg font-bold font-mono text-emerald-700 tabular-nums">
-                      {formatLakhs(prop.priceLakhs, lang)}
-                    </p>
+                    <div className="flex items-baseline flex-wrap gap-x-2.5 gap-y-0.5">
+                      <p className="text-lg font-bold font-mono text-emerald-700 tabular-nums">
+                        {formatLakhs(prop.priceLakhs, lang)}
+                      </p>
+                      {prop.pricePerSqft && (
+                        <span className="text-xs font-mono text-slate-500 tabular-nums">
+                          (
+                          {/^[0-9,.\s]+$/.test(prop.pricePerSqft)
+                            ? `${prop.pricePerSqft} ${t.lakhsUnit} / sqft`
+                            : /sqft|ပေ/i.test(prop.pricePerSqft)
+                            ? prop.pricePerSqft
+                            : `${prop.pricePerSqft} / sqft`}
+                          )
+                        </span>
+                      )}
+                    </div>
 
                     <div className="text-xs text-slate-600 flex items-center flex-wrap gap-x-2 gap-y-1">
                       <span>{prop.township}</span>
+                      {prop.squareFeet && (
+                        <>
+                          <span className="text-slate-300" aria-hidden="true">·</span>
+                          <span className="font-mono tabular-nums">
+                            {/^[0-9,.\s]+$/.test(prop.squareFeet)
+                              ? `${prop.squareFeet} ${t.sqftUnit}`
+                              : prop.squareFeet}
+                          </span>
+                        </>
+                      )}
                       {prop.areaSize && (
                         <>
                           <span className="text-slate-300" aria-hidden="true">·</span>

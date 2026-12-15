@@ -159,7 +159,11 @@
         },
         "landType": {
           "type": "string",
-          "enum": ["", "grant", "grant_owner_name", "permit", "other"]
+          "enum": ["", "grant", "grant_owner_name", "permit", "village_land", "freehold", "farmland", "other"]
+        },
+        "facing": {
+          "type": "string",
+          "enum": ["", "east", "west", "south", "north"]
         },
         "listingMode": {
           "type": "string",
@@ -177,6 +181,16 @@
           "type": "string",
           "minLength": 0,
           "maxLength": 60
+        },
+        "squareFeet": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "pricePerSqft": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
         },
         "bedrooms": {
           "type": "number"

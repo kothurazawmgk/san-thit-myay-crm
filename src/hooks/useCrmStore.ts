@@ -86,6 +86,9 @@ function readLocalStore(): LocalStoreData {
         ? parsed.properties.map((p) => ({
             ...p,
             landType: p.landType ?? '',
+            facing: p.facing ?? '',
+            squareFeet: p.squareFeet ? String(p.squareFeet) : '',
+            pricePerSqft: p.pricePerSqft ? String(p.pricePerSqft) : '',
             latitude: Number(p.latitude ?? 0),
             longitude: Number(p.longitude ?? 0),
             mapAddress: String(p.mapAddress ?? ''),
@@ -289,10 +292,19 @@ export function useCrmStore() {
             title: String(data.title ?? ''),
             propertyType: data.propertyType ?? 'condo',
             landType: data.landType ?? '',
+            facing: data.facing ?? '',
             listingMode: data.listingMode ?? 'sale',
             priceLakhs: Number(data.priceLakhs ?? 0),
             township: String(data.township ?? ''),
             areaSize: String(data.areaSize ?? ''),
+            squareFeet:
+              data.squareFeet !== undefined && data.squareFeet !== null && data.squareFeet !== 0
+                ? String(data.squareFeet)
+                : '',
+            pricePerSqft:
+              data.pricePerSqft !== undefined && data.pricePerSqft !== null && data.pricePerSqft !== 0
+                ? String(data.pricePerSqft)
+                : '',
             bedrooms: Number(data.bedrooms ?? 0),
             sellerName: String(data.sellerName ?? ''),
             sellerPhone: String(data.sellerPhone ?? ''),
