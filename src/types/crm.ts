@@ -30,7 +30,7 @@ export type LandType =
 
 export type FacingDirection = '' | 'east' | 'west' | 'south' | 'north';
 
-export type CommissionRate = '' | '1%' | '2%' | '3%' | '4%' | '5%';
+export type CommissionRate = '' | '1%' | '2%' | '3%' | '4%' | '5%' | 'one_month';
 
 export type LeadSource =
   | 'facebook'

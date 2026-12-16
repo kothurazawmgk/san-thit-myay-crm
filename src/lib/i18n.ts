@@ -1,5 +1,6 @@
 import type {
   ClientType,
+  CommissionRate,
   FacingDirection,
   FollowupChannel,
   FollowupStatus,
@@ -70,6 +71,18 @@ export const FACING_LABELS: Record<Exclude<FacingDirection, ''>, Record<Language
   west: { my: 'အနောက်', en: 'West' },
   south: { my: 'တောင်', en: 'South' },
   north: { my: 'မြောက်', en: 'North' },
+};
+
+export const COMMISSION_RATE_LABELS: Record<
+  Exclude<CommissionRate, ''>,
+  Record<Language, string>
+> = {
+  '1%': { my: '1%', en: '1%' },
+  '2%': { my: '2%', en: '2%' },
+  '3%': { my: '3%', en: '3%' },
+  '4%': { my: '4%', en: '4%' },
+  '5%': { my: '5%', en: '5%' },
+  one_month: { my: 'တစ်လစာ', en: '1 Month Rent' },
 };
 
 export const SOURCE_LABELS: Record<LeadSource, Record<Language, string>> = {

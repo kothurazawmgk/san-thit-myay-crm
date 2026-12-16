@@ -1,4 +1,5 @@
 import type { Customer, Followup, Property } from '../types/crm';
+import { COMMISSION_RATE_LABELS } from './i18n';
 
 function escapeCsvCell(val: unknown): string {
   const s = String(val ?? '');
@@ -91,7 +92,7 @@ export function exportPropertiesCsv(properties: Property[]) {
     p.facing || '',
     p.listingMode,
     p.priceLakhs,
-    p.commissionRate || '',
+    p.commissionRate ? (COMMISSION_RATE_LABELS[p.commissionRate]?.my ?? p.commissionRate) : '',
     p.township,
     p.ward || '',
     p.areaSize,

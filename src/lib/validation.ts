@@ -83,7 +83,14 @@ export const FACING_DIRECTIONS: Exclude<FacingDirection, ''>[] = [
   'north',
 ];
 export const ALLOWED_FACING_DIRECTIONS: FacingDirection[] = ['', ...FACING_DIRECTIONS];
-export const COMMISSION_RATES: Exclude<CommissionRate, ''>[] = ['1%', '2%', '3%', '4%', '5%'];
+export const COMMISSION_RATES: Exclude<CommissionRate, ''>[] = [
+  '1%',
+  '2%',
+  '3%',
+  '4%',
+  '5%',
+  'one_month',
+];
 export const ALLOWED_COMMISSION_RATES: CommissionRate[] = ['', ...COMMISSION_RATES];
 export const LEAD_SOURCES: LeadSource[] = [
   'facebook',

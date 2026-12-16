@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { UserPlus, X } from 'lucide-react';
 import {
+  COMMISSION_RATE_LABELS,
   COPY,
   FACING_LABELS,
   LAND_TYPE_LABELS,
@@ -358,7 +359,7 @@ export const PropertyModal: React.FC<PropertyModalProps> = ({
                 <option value="">{t.commissionNone}</option>
                 {COMMISSION_RATES.map((rate) => (
                   <option key={rate} value={rate}>
-                    {rate}
+                    {COMMISSION_RATE_LABELS[rate][lang]}
                   </option>
                 ))}
               </select>

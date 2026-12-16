@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  COMMISSION_RATE_LABELS,
   COPY,
   FACING_LABELS,
   formatLakhs,
@@ -165,6 +166,12 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
       const landLabelEn = p.landType ? LAND_TYPE_LABELS[p.landType].en.toLowerCase() : '';
       const facingLabelMy = p.facing ? FACING_LABELS[p.facing].my.toLowerCase() : '';
       const facingLabelEn = p.facing ? FACING_LABELS[p.facing].en.toLowerCase() : '';
+      const commissionLabelMy = p.commissionRate
+        ? (COMMISSION_RATE_LABELS[p.commissionRate]?.my ?? p.commissionRate).toLowerCase()
+        : '';
+      const commissionLabelEn = p.commissionRate
+        ? (COMMISSION_RATE_LABELS[p.commissionRate]?.en ?? p.commissionRate).toLowerCase()
+        : '';
       const recordedByDisplay = (
         (p.recordedByMemberId ? memberNameById.get(p.recordedByMemberId) : undefined) ??
         p.recordedBy
@@ -181,6 +188,8 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
         p.squareFeet.toLowerCase().includes(q) ||
         p.pricePerSqft.toLowerCase().includes(q) ||
         p.commissionRate.toLowerCase().includes(q) ||
+        commissionLabelMy.includes(q) ||
+        commissionLabelEn.includes(q) ||
         landLabelMy.includes(q) ||
         landLabelEn.includes(q) ||
         facingLabelMy.includes(q) ||
@@ -391,7 +400,16 @@ export const PropertiesView: React.FC<PropertiesViewProps> = ({
                       {prop.commissionRate && (
                         <span className="text-xs font-medium text-amber-700 dark:text-amber-400 tabular-nums">
                           · {t.fieldCommission}:{' '}
-                          <span className="font-mono font-semibold">{prop.commissionRate}</span>
+                          <span
+                            className={
+                              prop.commissionRate === 'one_month'
+                                ? 'font-semibold'
+                                : 'font-mono font-semibold'
+                            }
+                          >
+                            {COMMISSION_RATE_LABELS[prop.commissionRate]?.[lang] ??
+                              prop.commissionRate}
+                          </span>
                         </span>
                       )}
                     </div>
