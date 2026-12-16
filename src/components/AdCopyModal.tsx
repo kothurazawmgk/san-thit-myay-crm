@@ -46,7 +46,7 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
   const [tone, setTone] = useState<AdCopyTone>('professional');
   const [adCopy, setAdCopy] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; detail?: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [variationCount, setVariationCount] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -100,7 +100,7 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
 
   const handleGenerate = async (isRegenerate: boolean) => {
     if (!isOnline) {
-      setError(t.adCopyOfflineNotice);
+      setError({ message: t.adCopyOfflineNotice });
       return;
     }
 
@@ -159,35 +159,61 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
         }),
       });
 
-      const data = (await res.json().catch(() => ({}))) as { adCopy?: string; error?: string };
+      const contentType = res.headers.get('content-type') ?? '';
+      let data: { adCopy?: string; error?: string; detail?: string; code?: string } = {};
+      let rawText = '';
+
+      if (contentType.includes('application/json')) {
+        data = (await res.json().catch(() => ({}))) as typeof data;
+      } else {
+        rawText = (await res.text().catch(() => '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      }
 
       if (!res.ok) {
-        throw new Error(
+        const primaryMessage =
           data.error ||
-            (lang === 'my'
-              ? 'ကြော်ငြာစာသား ဖန်တီးရာတွင် အမှားအယွင်း ဖြစ်ပေါ်ခဲ့ပါသည်။ ထပ်မံကြိုးစားကြည့်ပါ။'
-              : 'Failed to generate ad copy. Please try again.')
-        );
+          (res.status === 404
+            ? lang === 'my'
+              ? 'AI ကြော်ငြာ API လမ်းကြောင်း (/api/ai/generate-ad-copy) မတွေ့ရှိပါ။'
+              : 'AI Ad Copy API endpoint (/api/ai/generate-ad-copy) was not found.'
+            : res.status === 504
+            ? lang === 'my'
+              ? 'ဆာဗာ တုံ့ပြန်ချိန် ကျော်လွန်သွားပါသည်။ ထပ်မံကြိုးစားကြည့်ပါ။'
+              : 'The AI request timed out. Please try again.'
+            : lang === 'my'
+            ? 'ကြော်ငြာစာသား ဖန်တီးရာတွင် အမှားအယွင်း ဖြစ်ပေါ်ခဲ့ပါသည်။ ထပ်မံကြိုးစားကြည့်ပါ။'
+            : 'Failed to generate ad copy. Please try again.');
+
+        const detailText =
+          data.detail ||
+          `HTTP ${res.status} ${res.statusText || ''}${rawText ? ` — ${rawText.slice(0, 180)}` : ''}`.trim();
+
+        setError({ message: primaryMessage, detail: detailText });
+        return;
       }
 
       if (!data.adCopy) {
-        throw new Error(
-          lang === 'my'
-            ? 'AI မှ စာသားမရရှိပါ။ ထပ်မံကြိုးစားကြည့်ပါ။'
-            : 'No ad copy was returned. Please try again.'
-        );
+        setError({
+          message:
+            lang === 'my'
+              ? 'AI မှ စာသားမရရှိပါ။ ထပ်မံကြိုးစားကြည့်ပါ။'
+              : 'No ad copy was returned. Please try again.',
+          detail: 'HTTP 200 — Empty response body.',
+        });
+        return;
       }
 
       setAdCopy(data.adCopy);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
-      setError(
-        err instanceof Error
-          ? err.message
-          : lang === 'my'
-          ? 'ကြော်ငြာစာသား ဖန်တီးမရပါ။'
-          : 'Unable to generate ad copy.'
-      );
+      const detail = err instanceof Error ? err.message : String(err);
+      setError({
+        message:
+          lang === 'my'
+            ? 'ကွန်ရက် သို့မဟုတ် AI ဆာဗာသို့ ချိတ်ဆက်မရပါ။'
+            : 'Unable to reach the AI service.',
+        detail,
+      });
     } finally {
       setLoading(false);
     }
@@ -433,11 +459,18 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
             </div>
           </div>
 
-          {/* Error Banner */}
+          {/* Error Banner with Specific Diagnostics */}
           {error && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 text-xs font-medium text-rose-700 dark:text-rose-300 flex items-start gap-2">
+            <div className="px-3.5 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
+              <div className="min-w-0 space-y-1">
+                <p className="font-medium leading-relaxed">{error.message}</p>
+                {error.detail && (
+                  <p className="font-mono text-[11px] text-rose-600/90 dark:text-rose-300/80 break-words">
+                    {error.detail}
+                  </p>
+                )}
+              </div>
             </div>
           )}
 
