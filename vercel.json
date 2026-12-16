@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/__/auth/(.*)",
-      "destination": "https://mesmerizing-music-tg33w.firebaseapp.com/__/auth/$1"
+      "destination": "https://san-thit-myay-app.firebaseapp.com/__/auth/$1"
     },
     {
       "source": "/(.*)",
