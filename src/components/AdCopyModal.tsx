@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Check,
   Copy,
+  FileText,
   Loader2,
   RefreshCw,
   Sparkles,
@@ -17,6 +18,7 @@ import {
   LISTING_MODE_LABELS,
   PROPERTY_TYPE_LABELS,
 } from '../lib/i18n';
+import { buildOfflineAdCopy } from '../lib/offlineAdTemplate';
 import type { Language, Property, TeamMember } from '../types/crm';
 
 export type AdCopyLanguage = 'my' | 'en' | 'bilingual';
@@ -46,9 +48,14 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
   const [tone, setTone] = useState<AdCopyTone>('professional');
   const [adCopy, setAdCopy] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<{ message: string; detail?: string } | null>(null);
+  const [error, setError] = useState<{
+    message: string;
+    detail?: string;
+    showOfflineTip?: boolean;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
   const [variationCount, setVariationCount] = useState(0);
+  const [offlineVariation, setOfflineVariation] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -66,6 +73,7 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
     setLoading(false);
     setCopied(false);
     setVariationCount(0);
+    setOfflineVariation(0);
   }, [open, property?.id]);
 
   // Cleanup copy feedback timer on unmount
@@ -98,9 +106,29 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
 
   if (!open || !property) return null;
 
+  const handleGenerateOffline = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setLoading(false);
+    setError(null);
+    setCopied(false);
+
+    const formatted = buildOfflineAdCopy({
+      property,
+      language: adLang,
+      tone,
+      agencyName,
+      contactName: agencyContact.name,
+      contactPhone: agencyContact.phone,
+      variationIndex: offlineVariation,
+    });
+    setAdCopy(formatted);
+    setOfflineVariation((prev) => prev + 1);
+  };
+
   const handleGenerate = async (isRegenerate: boolean) => {
     if (!isOnline) {
-      setError({ message: t.adCopyOfflineNotice });
+      setError({ message: t.adCopyOfflineNotice, showOfflineTip: true });
       return;
     }
 
@@ -188,7 +216,11 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
           data.detail ||
           `HTTP ${res.status} ${res.statusText || ''}${rawText ? ` — ${rawText.slice(0, 180)}` : ''}`.trim();
 
-        setError({ message: primaryMessage, detail: detailText });
+        setError({
+          message: primaryMessage,
+          detail: detailText,
+          showOfflineTip: true,
+        });
         return;
       }
 
@@ -199,6 +231,7 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
               ? 'AI မှ စာသားမရရှိပါ။ ထပ်မံကြိုးစားကြည့်ပါ။'
               : 'No ad copy was returned. Please try again.',
           detail: 'HTTP 200 — Empty response body.',
+          showOfflineTip: true,
         });
         return;
       }
@@ -213,6 +246,7 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
             ? 'ကွန်ရက် သို့မဟုတ် AI ဆာဗာသို့ ချိတ်ဆက်မရပါ။'
             : 'Unable to reach the AI service.',
         detail,
+        showOfflineTip: true,
       });
     } finally {
       setLoading(false);
@@ -359,9 +393,14 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
 
           {/* Offline warning */}
           {!isOnline && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 text-xs font-medium text-amber-800 dark:text-amber-300 flex items-center gap-2">
-              <WifiOff className="w-4 h-4 shrink-0" />
-              <span>{t.adCopyOfflineNotice}</span>
+            <div className="px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 text-xs font-medium text-amber-800 dark:text-amber-300 flex items-start gap-2">
+              <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p>{t.adCopyOfflineNotice}</p>
+                <p className="text-[11px] font-normal text-amber-700 dark:text-amber-300/90">
+                  {t.adCopyNetworkFallbackTip}
+                </p>
+              </div>
             </div>
           )}
 
@@ -431,7 +470,7 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
               </div>
             </div>
 
-            {/* Generate & Regenerate Buttons */}
+            {/* Generate, Offline Template & Regenerate Buttons */}
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
@@ -449,6 +488,15 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
 
               <button
                 type="button"
+                onClick={handleGenerateOffline}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/80 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 text-sm font-semibold hover:bg-emerald-100/80 dark:hover:bg-emerald-900/60 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <FileText className="w-4 h-4 shrink-0" />
+                <span>{t.adCopyOfflineDraftBtn}</span>
+              </button>
+
+              <button
+                type="button"
                 disabled={loading || !isOnline || !adCopy.trim()}
                 onClick={() => void handleGenerate(true)}
                 className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
@@ -459,15 +507,20 @@ export const AdCopyModal: React.FC<AdCopyModalProps> = ({
             </div>
           </div>
 
-          {/* Error Banner with Specific Diagnostics */}
+          {/* Error Banner with Specific Diagnostics + Offline Fallback Tip */}
           {error && (
             <div className="px-3.5 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <div className="min-w-0 space-y-1">
+              <div className="min-w-0 space-y-1.5">
                 <p className="font-medium leading-relaxed">{error.message}</p>
                 {error.detail && (
                   <p className="font-mono text-[11px] text-rose-600/90 dark:text-rose-300/80 break-words">
                     {error.detail}
+                  </p>
+                )}
+                {error.showOfflineTip && (
+                  <p className="pt-0.5 text-xs font-medium text-amber-800 dark:text-amber-300 leading-relaxed">
+                    {t.adCopyNetworkFallbackTip}
                   </p>
                 )}
               </div>
