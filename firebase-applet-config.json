@@ -2,7 +2,7 @@
   "projectId": "san-thit-myay-app",
   "appId": "1:212313136628:web:a8575106a59ba90d0a6da1",
   "apiKey": "AIzaSyAx1e-Dxqr8uCDia9zgsKpeSwYbMousoCQ",
-  "authDomain": "san-thit-myay-app.firebaseapp.com",
+  "authDomain": "san-thit-myay-crm.vercel.app",
   "firestoreDatabaseId": "(default)",
   "storageBucket": "san-thit-myay-app.firebasestorage.app",
   "messagingSenderId": "212313136628",
