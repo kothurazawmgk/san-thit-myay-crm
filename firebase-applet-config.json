@@ -1,12 +1,12 @@
 {
-  "projectId": "mesmerizing-music-tg33w",
-  "appId": "1:756205327466:web:6d125675e0a39dafff2613",
-  "apiKey": "AIzaSyA8x3gBqi76hg5Uy4gJNg8eu9hMI_N2H4k",
-  "authDomain": "san-thit-myay-crm.vercel.app",
-  "firestoreDatabaseId": "ai-studio-880e1d7c-ae48-4c45-85ac-2735f8a33a4d",
-  "storageBucket": "mesmerizing-music-tg33w.firebasestorage.app",
-  "messagingSenderId": "756205327466",
-  "measurementId": "",
-  "oAuthClientId": "756205327466-klmavgk30b72eefju739u4ss9d9gf2lv.apps.googleusercontent.com",
+  "projectId": "san-thit-myay-app",
+  "appId": "1:212313136628:web:a8575106a59ba90d0a6da1",
+  "apiKey": "AIzaSyAx1e-Dxqr8uCDia9zgsKpeSwYbMousoCQ",
+  "authDomain": "san-thit-myay-app.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "san-thit-myay-app.firebasestorage.app",
+  "messagingSenderId": "212313136628",
+  "measurementId": "G-M5NB1SEN33",
+  "oAuthClientId": "",
   "recaptchaSiteKey": ""
 }

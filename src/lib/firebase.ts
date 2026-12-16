@@ -17,34 +17,34 @@ import {
   persistentSingleTabManager,
   type Firestore,
 } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+const firebaseConfig = {
+  apiKey: 'AIzaSyAx1e-Dxqr8uCDia9zgsKpeSwYbMousoCQ',
+  authDomain: 'san-thit-myay-app.firebaseapp.com',
+  projectId: 'san-thit-myay-app',
+  storageBucket: 'san-thit-myay-app.firebasestorage.app',
+  messagingSenderId: '212313136628',
+  appId: '1:212313136628:web:a8575106a59ba90d0a6da1',
+  measurementId: 'G-M5NB1SEN33',
+};
 
 const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
 
 function createOfflineFirstFirestore(): Firestore {
   try {
-    return initializeFirestore(
-      app,
-      {
-        experimentalForceLongPolling: true,
-        localCache: persistentLocalCache({
-          tabManager: persistentSingleTabManager({ forceOwnership: true }),
-        }),
-      },
-      firebaseConfig.firestoreDatabaseId
-    );
+    return initializeFirestore(app, {
+      experimentalForceLongPolling: true,
+      localCache: persistentLocalCache({
+        tabManager: persistentSingleTabManager({ forceOwnership: true }),
+      }),
+    });
   } catch {
     try {
-      return initializeFirestore(
-        app,
-        {
-          experimentalForceLongPolling: true,
-          localCache: memoryLocalCache(),
-        },
-        firebaseConfig.firestoreDatabaseId
-      );
+      return initializeFirestore(app, {
+        experimentalForceLongPolling: true,
+        localCache: memoryLocalCache(),
+      });
     } catch {
-      return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+      return getFirestore(app);
     }
   }
 }
