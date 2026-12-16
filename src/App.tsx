@@ -6,6 +6,7 @@ import {
   Cloud,
   CloudOff,
   Info,
+  KeyRound,
   Languages,
   LayoutDashboard,
   LogOut,
@@ -20,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { AboutView } from './components/AboutView';
+import { ActivationScreen } from './components/ActivationScreen';
 import { AdCopyModal } from './components/AdCopyModal';
 import { CustomerModal } from './components/CustomerModal';
 import { CustomersView } from './components/CustomersView';
@@ -34,6 +36,17 @@ import { SyncCenterView } from './components/SyncCenterView';
 import { TeamAdminView } from './components/TeamAdminView';
 import { useCrmStore } from './hooks/useCrmStore';
 import { COPY } from './lib/i18n';
+import {
+  clearStoredLicenseKey,
+  getOrCreateDeviceId,
+  getOrInitTrialStartedAt,
+  getStoredLicenseKey,
+  getTrialDaysRemaining,
+  isManualLockActive,
+  saveStoredLicenseKey,
+  setManualLockActive,
+  verifyLicenseKey,
+} from './lib/licensing';
 import { getTodayISO } from './lib/validation';
 import type { ActiveTab, Customer, Language, Property } from './types/crm';
 
@@ -82,6 +95,41 @@ function CrmWorkspace() {
 
   // Google Maps Platform quota-exceeded banner state (Case A demo key Tier-2)
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+
+  // Device License & Activation Gate state
+  const deviceId = useMemo(() => getOrCreateDeviceId(), []);
+  const trialStartedAt = useMemo(() => getOrInitTrialStartedAt(), []);
+  const trialDaysRemaining = getTrialDaysRemaining(trialStartedAt);
+  const [storedLicenseKey, setStoredLicenseKey] = useState<string>(() => getStoredLicenseKey());
+  const [licenseVerified, setLicenseVerified] = useState<boolean>(false);
+  const [licenseChecking, setLicenseChecking] = useState<boolean>(() =>
+    Boolean(getStoredLicenseKey())
+  );
+  const [manualLocked, setManualLocked] = useState<boolean>(() => isManualLockActive());
+  const [showActivationScreen, setShowActivationScreen] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    const saved = storedLicenseKey;
+    if (!saved) {
+      setLicenseVerified(false);
+      setLicenseChecking(false);
+      return;
+    }
+    setLicenseChecking(true);
+    void verifyLicenseKey(deviceId, saved).then((valid) => {
+      if (!active) return;
+      if (!valid) {
+        clearStoredLicenseKey();
+        setStoredLicenseKey('');
+      }
+      setLicenseVerified(valid);
+      setLicenseChecking(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [deviceId, storedLicenseKey]);
 
   useEffect(() => {
     const onQuotaExceeded = () => setMapsQuotaExceeded(true);
@@ -256,6 +304,42 @@ function CrmWorkspace() {
           </button>
         </div>
       </div>
+    );
+  }
+
+  const isLockedOut = !licenseChecking && !licenseVerified && (trialDaysRemaining <= 0 || manualLocked);
+
+  if (licenseChecking) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6">
+        <div className="w-8 h-8 rounded-full border-2 border-emerald-700 border-t-transparent animate-spin" />
+      </div>
+    );
+  }
+
+  if (isLockedOut || showActivationScreen) {
+    return (
+      <ActivationScreen
+        lang={lang}
+        theme={theme}
+        brandName={displayBrand}
+        deviceId={deviceId}
+        isActivated={licenseVerified}
+        storedLicenseKey={storedLicenseKey}
+        trialDaysRemaining={trialDaysRemaining}
+        canDismiss={!isLockedOut}
+        onToggleLanguage={toggleLanguage}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onActivated={(key) => {
+          saveStoredLicenseKey(key);
+          setStoredLicenseKey(key);
+          setLicenseVerified(true);
+          setManualLockActive(false);
+          setManualLocked(false);
+          setShowActivationScreen(false);
+        }}
+        onDismiss={() => setShowActivationScreen(false)}
+      />
     );
   }
 
@@ -673,6 +757,26 @@ function CrmWorkspace() {
           </div>
         )}
 
+        {/* Trial Status Strip (non-intrusive, shown only when not yet activated) */}
+        {!licenseVerified && trialDaysRemaining > 0 && (
+          <div className="bg-slate-100/80 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 min-w-0">
+              <KeyRound className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+              <span className="truncate tabular-nums">
+                {t.licenseStatusTrialPrefix}: {trialDaysRemaining} {t.licenseStatusTrialSuffix} ·{' '}
+                <span className="font-mono font-medium">{deviceId}</span>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowActivationScreen(true)}
+              className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {t.licenseActivateBtn}
+            </button>
+          </div>
+        )}
+
         {/* Real Offline Connectivity Notice (Non-intrusive inline strip, shown ONLY when offline) */}
         {!store.isEffectivelyOnline && (
           <div className="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800/70 px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
@@ -814,7 +918,21 @@ function CrmWorkspace() {
             />
           )}
 
-          {activeTab === 'about' && <AboutView lang={lang} brandName={displayBrand} />}
+          {activeTab === 'about' && (
+            <AboutView
+              lang={lang}
+              brandName={displayBrand}
+              deviceId={deviceId}
+              isActivated={licenseVerified}
+              trialDaysRemaining={trialDaysRemaining}
+              onOpenActivation={() => setShowActivationScreen(true)}
+              onLockActivation={() => {
+                setManualLockActive(true);
+                setManualLocked(true);
+                setShowActivationScreen(true);
+              }}
+            />
+          )}
         </main>
       </div>
 

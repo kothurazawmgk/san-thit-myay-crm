@@ -6,6 +6,7 @@ import {
   Code2,
   Copy,
   Database,
+  KeyRound,
   Lock,
   Phone,
   ShieldCheck,
@@ -17,6 +18,11 @@ import type { Language } from '../types/crm';
 interface AboutViewProps {
   lang: Language;
   brandName: string;
+  deviceId: string;
+  isActivated: boolean;
+  trialDaysRemaining: number;
+  onOpenActivation: () => void;
+  onLockActivation?: () => void;
 }
 
 const DEVELOPER_CREDIT = 'Mobile Coder';
@@ -86,7 +92,15 @@ const APP_RULES: RuleItem[] = [
   },
 ];
 
-export const AboutView: React.FC<AboutViewProps> = ({ lang, brandName }) => {
+export const AboutView: React.FC<AboutViewProps> = ({
+  lang,
+  brandName,
+  deviceId,
+  isActivated,
+  trialDaysRemaining,
+  onOpenActivation,
+  onLockActivation,
+}) => {
   const t = COPY[lang];
   const [copied, setCopied] = useState(false);
 
@@ -170,6 +184,56 @@ export const AboutView: React.FC<AboutViewProps> = ({ lang, brandName }) => {
               </>
             )}
           </button>
+        </div>
+      </section>
+
+      {/* License & Activation Card */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 font-display flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+              <span>{t.licenseScreenTitle}</span>
+            </h3>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+                {deviceId}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span
+                className={
+                  isActivated
+                    ? 'font-semibold text-emerald-700 dark:text-emerald-400'
+                    : 'font-semibold text-amber-700 dark:text-amber-400 tabular-nums'
+                }
+              >
+                {isActivated
+                  ? t.licenseStatusActivated
+                  : `${t.licenseStatusTrialPrefix}: ${trialDaysRemaining} ${t.licenseStatusTrialSuffix}`}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenActivation}
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+            >
+              <KeyRound className="w-4 h-4 shrink-0" />
+              <span>{t.licenseManageBtn}</span>
+            </button>
+            {!isActivated && onLockActivation && (
+              <button
+                type="button"
+                onClick={onLockActivation}
+                className="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.licenseLockBtn}</span>
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
