@@ -21,7 +21,7 @@ const firebaseConfig = {
   apiKey: 'AIzaSyAx1e-Dxqr8uCDia9zgsKpeSwYbMousoCQ',
   authDomain: 'san-thit-myay-app.firebaseapp.com',
   projectId: 'san-thit-myay-app',
-  storageBucket: 'san-thit-myay-app.firebasestorage.app',
+  storageBucket: 'san-thit-myay-crm.vercel.app',
   messagingSenderId: '212313136628',
   appId: '1:212313136628:web:a8575106a59ba90d0a6da1',
   measurementId: 'G-M5NB1SEN33',
