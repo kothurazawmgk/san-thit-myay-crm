@@ -19,7 +19,7 @@ import {
 } from 'firebase/firestore';
 const firebaseConfig = {
   apiKey: 'AIzaSyAx1e-Dxqr8uCDia9zgsKpeSwYbMousoCQ',
-  authDomain: 'san-thit-myay-app.firebaseapp.com',
+  authDomain: 'san-thit-myay-crm.vercel.app',
   projectId: 'san-thit-myay-app',
   storageBucket: 'san-thit-myay-crm.vercel.app',
   messagingSenderId: '212313136628',
