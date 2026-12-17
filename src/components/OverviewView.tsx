@@ -478,7 +478,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 onClick={() => onNavigate('customers')}
                 className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
               >
-                {t.addCustomer}
+                {lang === 'my' ? 'ဖောက်သည်များအခန်း ကြည့်ရန်' : 'View Customers'}
               </button>
             </div>
           ) : (

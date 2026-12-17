@@ -252,7 +252,7 @@ function CrmWorkspace() {
       openAddProperty();
     } else if (activeTab === 'followups' && store.customers.length > 0) {
       openAddFollowup();
-    } else {
+    } else if (activeTab === 'customers') {
       openAddCustomer();
     }
   };
@@ -262,7 +262,9 @@ function CrmWorkspace() {
       ? t.addProperty
       : activeTab === 'followups' && store.customers.length > 0
       ? t.addFollowup
-      : t.addCustomer;
+      : activeTab === 'customers'
+      ? t.addCustomer
+      : null;
 
   const mobileCompactActionLabel = lang === 'my' ? 'အသစ်' : 'New';
 
@@ -861,7 +863,7 @@ function CrmWorkspace() {
                 )}
               </button>
 
-              {activeTab !== 'overview' && (
+              {primaryActionLabel && (
                 <button
                   type="button"
                   onClick={handlePrimaryAction}

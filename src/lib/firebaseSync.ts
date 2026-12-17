@@ -773,7 +773,6 @@ export async function syncTeamData(params: {
   const currentUser = targetAuth.currentUser;
   const currentUid = currentUser?.uid ?? null;
 
-  // Built-in Firebase enforces verified Google user + Master Gate team membership in firestore.rules
   if (!isCustomFirebase && (!currentUid || !currentUser?.emailVerified)) {
     throw new TeamSyncError(
       'AUTH_REQUIRED',
@@ -852,7 +851,6 @@ export async function syncTeamData(params: {
       }
     } catch (err) {
       if (err instanceof TeamSyncError) throw err;
-      // Custom Firebase projects may configure custom rules directly on listings/clients without /teams/{code} doc
       if (!isCustomFirebase) throw err;
     }
 
@@ -1181,7 +1179,7 @@ interface EncryptedTeamBackupEnvelope {
   format: 'SANTHITMYAY_TEAM_BACKUP_V1';
   scheme: 'aes-gcm-v1' | 'sha256-ctr-v1';
   exportedAt: string;
-  teamTag: string; // first 12 chars of hashTeamPin(teamCode, 'TAG') — never leaks raw teamCode/PIN
+  teamTag: string;
   counts: {
     clients: number;
     listings: number;
