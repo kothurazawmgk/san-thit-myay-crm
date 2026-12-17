@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Banknote,
   Building2,
   CalendarClock,
   Check,
@@ -118,110 +119,136 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   );
 
   return (
-    <div className="space-y-6">
-      {/* Row 1: Uniform 4-Column KPI Strip */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 xl:gap-4">
+    <div className="space-y-5">
+      {/* Row 1: Prominent Hero 4-Column KPI Strip */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
           type="button"
           onClick={() => onNavigate('customers')}
-          className="group h-full flex flex-col justify-between text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 xl:p-5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer"
+          className="group h-full min-h-[168px] xl:min-h-[188px] flex flex-col justify-between text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700/80 transition-all duration-200 cursor-pointer"
         >
-          <div className="flex items-center justify-between gap-2 w-full">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+          <div className="flex items-start justify-between gap-3 w-full">
+            <p className="text-sm font-semibold text-slate-600 dark:text-slate-300 leading-snug">
               {t.kpiLeads}
             </p>
-            <ArrowRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors shrink-0" />
+            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
+              <Users className="w-5 h-5" />
+            </div>
           </div>
-          <p className="mt-3 text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tabular-nums font-display leading-none">
+          <p className="mt-4 text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tabular-nums font-display tracking-tight leading-none">
             {loading ? '—' : customers.length}
           </p>
-          <p className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400 tabular-nums w-full truncate">
-            {lang === 'my'
-              ? `အရောင်းအဝယ်ပြီး ${stageCounts.closed_won} ဦး`
-              : `${stageCounts.closed_won} closed won`}
-          </p>
+          <div className="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 w-full">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums truncate">
+              {lang === 'my'
+                ? `အရောင်းအဝယ်ပြီး ${stageCounts.closed_won} ဦး`
+                : `${stageCounts.closed_won} closed won`}
+            </span>
+            <ArrowRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors shrink-0" />
+          </div>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('followups')}
-          className="group h-full flex flex-col justify-between text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 xl:p-5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer"
+          className="group h-full min-h-[168px] xl:min-h-[188px] flex flex-col justify-between text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs hover:shadow-md hover:border-rose-300 dark:hover:border-rose-700/80 transition-all duration-200 cursor-pointer"
         >
-          <div className="flex items-center justify-between gap-2 w-full">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+          <div className="flex items-start justify-between gap-3 w-full">
+            <p className="text-sm font-semibold text-slate-600 dark:text-slate-300 leading-snug">
               {t.kpiDueToday}
             </p>
-            <ArrowRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors shrink-0" />
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                dueFollowups.length > 0
+                  ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              <CalendarClock className="w-5 h-5" />
+            </div>
           </div>
           <p
-            className={`mt-3 text-2xl sm:text-3xl font-bold tabular-nums font-display leading-none ${
+            className={`mt-4 text-4xl sm:text-5xl font-extrabold tabular-nums font-display tracking-tight leading-none ${
               dueFollowups.length > 0
                 ? 'text-rose-700 dark:text-rose-400'
-                : 'text-slate-900 dark:text-slate-100'
+                : 'text-slate-900 dark:text-white'
             }`}
           >
             {loading ? '—' : dueFollowups.length}
           </p>
-          <p className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400 tabular-nums w-full truncate">
-            {lang === 'my'
-              ? `စုစုပေါင်း ဆက်သွယ်ရန် ${pendingFollowupsCount} ခု`
-              : `${pendingFollowupsCount} pending total`}
-          </p>
+          <div className="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 w-full">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums truncate">
+              {lang === 'my'
+                ? `စုစုပေါင်း ဆက်သွယ်ရန် ${pendingFollowupsCount} ခု`
+                : `${pendingFollowupsCount} pending total`}
+            </span>
+            <ArrowRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-rose-700 dark:group-hover:text-rose-400 transition-colors shrink-0" />
+          </div>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('properties')}
-          className="group h-full flex flex-col justify-between text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 xl:p-5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer"
+          className="group h-full min-h-[168px] xl:min-h-[188px] flex flex-col justify-between text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs hover:shadow-md hover:border-sky-300 dark:hover:border-sky-700/80 transition-all duration-200 cursor-pointer"
         >
-          <div className="flex items-center justify-between gap-2 w-full">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+          <div className="flex items-start justify-between gap-3 w-full">
+            <p className="text-sm font-semibold text-slate-600 dark:text-slate-300 leading-snug">
               {t.kpiProperties}
             </p>
-            <ArrowRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors shrink-0" />
+            <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <Building2 className="w-5 h-5" />
+            </div>
           </div>
-          <p className="mt-3 text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tabular-nums font-display leading-none">
+          <p className="mt-4 text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tabular-nums font-display tracking-tight leading-none">
             {loading ? '—' : availableProperties.length}
           </p>
-          <p className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400 tabular-nums w-full truncate">
-            {lang === 'my'
-              ? `စာရင်းစုစုပေါင်း ${properties.length} ခု`
-              : `${properties.length} listed total`}
-          </p>
+          <div className="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 w-full">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums truncate">
+              {lang === 'my'
+                ? `စာရင်းစုစုပေါင်း ${properties.length} ခု`
+                : `${properties.length} listed total`}
+            </span>
+            <ArrowRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-sky-700 dark:group-hover:text-sky-400 transition-colors shrink-0" />
+          </div>
         </button>
 
-        <div className="h-full flex flex-col justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 xl:p-5">
-          <div className="flex items-center justify-between gap-2 w-full">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+        <div className="h-full min-h-[168px] xl:min-h-[188px] flex flex-col justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+          <div className="flex items-start justify-between gap-3 w-full">
+            <p className="text-sm font-semibold text-slate-600 dark:text-slate-300 leading-snug">
               {t.kpiPipeline}
             </p>
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <Banknote className="w-5 h-5" />
+            </div>
           </div>
-          <p className="mt-3 text-2xl sm:text-3xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums font-display leading-none truncate">
+          <p className="mt-4 text-3xl sm:text-4xl xl:text-[42px] font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums font-display tracking-tight leading-none truncate">
             {loading
               ? '—'
               : new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(
                   pipelineValueLakhs
                 )}
           </p>
-          <p className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400 w-full truncate">
-            {lang === 'my' ? 'မြန်မာကျပ် သိန်း (ခန့်မှန်း)' : 'MMK Lakhs active demand'}
-          </p>
+          <div className="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 w-full">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate block">
+              {lang === 'my' ? 'မြန်မာကျပ် သိန်း (ခန့်မှန်း)' : 'MMK Lakhs active demand'}
+            </span>
+          </div>
         </div>
       </section>
 
-      {/* Row 2: Balanced 2-Column Split (Follow-up Queue + Sales Pipeline Breakdown) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-6 items-stretch">
+      {/* Row 2: Compact 2-Column Split (Follow-up Queue + Sales Pipeline Breakdown) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 xl:gap-5 items-stretch">
         {/* Left 7 cols: Due & Overdue Follow-up Queue */}
         <section className="lg:col-span-7 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 min-h-[60px] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
+          <div className="px-4 py-3 min-h-[48px] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
               {t.todaysFollowups}
             </h2>
             <div className="flex items-center gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => onAddFollowup()}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 whitespace-nowrap cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{t.addFollowup}</span>
@@ -238,31 +265,31 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
 
           {loading ? (
-            <div className="flex-1 p-5 space-y-3.5">
-              {[1, 2, 3, 4].map((n) => (
+            <div className="flex-1 p-4 space-y-2.5">
+              {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="h-14 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"
+                  className="h-12 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"
                 />
               ))}
             </div>
           ) : dueFollowups.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center space-y-3">
-              <CalendarClock className="w-8 h-8 text-slate-300 dark:text-slate-600" />
+            <div className="flex-1 flex flex-col items-center justify-center px-5 py-8 text-center space-y-2.5">
+              <CalendarClock className="w-7 h-7 text-slate-300 dark:text-slate-600" />
               <div className="space-y-1">
-                <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
                   {lang === 'my'
                     ? 'ယနေ့အတွက် ကျန်ရှိနေသော Follow-up မရှိပါ'
                     : 'All caught up for today'}
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
                   {t.noFollowupsDesc}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onAddFollowup()}
-                className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{t.addFollowup}</span>
@@ -270,20 +297,20 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
           ) : (
             <ul className="flex-1 divide-y divide-slate-100 dark:divide-slate-800">
-              {dueFollowups.slice(0, 6).map((item) => {
+              {dueFollowups.slice(0, 5).map((item) => {
                 const isOverdue = item.dueDate < today;
                 const customer = customerById.get(item.customerId);
                 const isCompleting = completingId === item.id;
 
                 return (
-                  <li key={item.id} className="px-5 py-4 space-y-3">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
+                  <li key={item.id} className="px-4 py-3 space-y-2.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <button
                             type="button"
                             onClick={() => customer && onSelectCustomer(customer)}
-                            className="text-sm font-semibold text-slate-900 dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors text-left cursor-pointer"
+                            className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors text-left cursor-pointer"
                           >
                             {item.customerName}
                           </button>
@@ -291,7 +318,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                             ·
                           </span>
                           <span
-                            className={`text-xs font-medium tabular-nums ${
+                            className={`text-[11px] font-medium tabular-nums ${
                               isOverdue
                                 ? 'text-rose-700 dark:text-rose-400'
                                 : 'text-amber-700 dark:text-amber-400'
@@ -302,11 +329,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                           <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
                             ·
                           </span>
-                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
                             {CHANNEL_LABELS[item.channel][lang]}
                           </span>
                         </div>
-                        <p className="text-sm text-slate-600 dark:text-slate-300 leading-snug">
+                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
                           {item.summary}
                         </p>
                       </div>
@@ -315,11 +342,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         {customer?.phone && (
                           <a
                             href={`tel:${customer.phone.replace(/[^0-9+]/g, '')}`}
-                            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                             aria-label={t.callNow}
                             title={customer.phone}
                           >
-                            <Phone className="w-4 h-4" />
+                            <Phone className="w-3.5 h-3.5" />
                           </a>
                         )}
                         <button
@@ -328,9 +355,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                             setCompletingId(isCompleting ? null : item.id);
                             setOutcomeDraft('');
                           }}
-                          className="min-h-[40px] px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                          className="min-h-[36px] px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-[11px] font-medium inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
                         >
-                          <Check className="w-3.5 h-3.5" />
+                          <Check className="w-3 h-3" />
                           <span>{t.markDone}</span>
                         </button>
                       </div>
@@ -344,20 +371,20 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                           onChange={(e) => setOutcomeDraft(e.target.value)}
                           placeholder={t.outcomePlaceholder}
                           maxLength={800}
-                          className="flex-1 min-h-[40px] px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-500"
+                          className="flex-1 min-h-[36px] px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-500"
                         />
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
                             onClick={() => void handleConfirmComplete(item.id)}
-                            className="min-h-[40px] px-4 rounded-xl bg-emerald-700 text-white text-xs font-medium hover:bg-emerald-800 whitespace-nowrap cursor-pointer"
+                            className="min-h-[36px] px-3.5 rounded-xl bg-emerald-700 text-white text-xs font-medium hover:bg-emerald-800 whitespace-nowrap cursor-pointer"
                           >
                             {t.save}
                           </button>
                           <button
                             type="button"
                             onClick={() => setCompletingId(null)}
-                            className="min-h-[40px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                            className="min-h-[36px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
                           >
                             {t.cancel}
                           </button>
@@ -371,13 +398,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           )}
         </section>
 
-        {/* Right 5 cols: Pipeline Breakdown */}
+        {/* Right 5 cols: Compact Pipeline Breakdown */}
         <section className="lg:col-span-5 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 min-h-[60px] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
+          <div className="px-4 py-3 min-h-[48px] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
               {t.pipelineBreakdown}
             </h2>
-            <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
+            <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
               {loading
                 ? '—'
                 : lang === 'my'
@@ -386,13 +413,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </span>
           </div>
 
-          <div className="flex-1 p-5 flex flex-col justify-between gap-3.5">
+          <div className="flex-1 p-4 flex flex-col justify-between gap-2.5">
             {LEAD_STAGES.map((stage) => {
               const count = stageCounts[stage];
               const pct = customers.length > 0 ? Math.round((count / customers.length) * 100) : 0;
               return (
-                <div key={stage} className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-xs">
+                <div key={stage} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span className="font-medium text-slate-700 dark:text-slate-300 truncate">
                       {STAGE_LABELS[stage][lang]}
                     </span>
@@ -400,7 +427,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       {count} · {pct}%
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-200 ${STAGE_BAR_COLORS[stage]}`}
                       style={{ width: `${pct}%` }}
@@ -413,12 +440,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </section>
       </div>
 
-      {/* Row 3: Symmetric 50/50 Split (Recent Leads + Available Properties) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-6 items-stretch">
+      {/* Row 3: Compact 50/50 Split (Recent Leads + Available Properties) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 xl:gap-5 items-stretch">
         {/* Recent Leads */}
         <section className="lg:col-span-6 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 min-h-[60px] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
+          <div className="px-4 py-3 min-h-[48px] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
               {t.recentLeads}
             </h2>
             <button
@@ -432,18 +459,18 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
 
           {loading ? (
-            <div className="flex-1 p-5 space-y-3">
+            <div className="flex-1 p-4 space-y-2.5">
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="h-12 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"
+                  className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"
                 />
               ))}
             </div>
           ) : customers.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center px-6 py-10 text-center space-y-2.5">
-              <Users className="w-7 h-7 text-slate-300 dark:text-slate-600" />
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+            <div className="flex-1 flex flex-col items-center justify-center px-5 py-8 text-center space-y-2">
+              <Users className="w-6 h-6 text-slate-300 dark:text-slate-600" />
+              <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
                 {t.noCustomersTitle}
               </p>
               <button
@@ -456,27 +483,27 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
           ) : (
             <ul className="flex-1 divide-y divide-slate-100 dark:divide-slate-800">
-              {customers.slice(0, 5).map((c) => (
+              {customers.slice(0, 4).map((c) => (
                 <li key={c.id}>
                   <button
                     type="button"
                     onClick={() => onSelectCustomer(c)}
-                    className="w-full px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors text-left cursor-pointer"
+                    className="w-full px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors text-left cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                      <p className="text-[13px] font-medium text-slate-900 dark:text-slate-100 truncate">
                         {c.name}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                         {CLIENT_TYPE_LABELS[c.clientType][lang]} ·{' '}
                         {[c.preferredTownship, c.ward].filter(Boolean).join(', ') || '—'}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-xs font-mono font-medium text-slate-800 dark:text-slate-200 tabular-nums">
+                      <p className="text-[11px] font-mono font-medium text-slate-800 dark:text-slate-200 tabular-nums">
                         {formatLakhs(c.budgetLakhs, lang)}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         {STAGE_LABELS[c.stage][lang]}
                       </p>
                     </div>
@@ -489,8 +516,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
         {/* Available Properties Snapshot */}
         <section className="lg:col-span-6 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 min-h-[60px] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
+          <div className="px-4 py-3 min-h-[48px] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
               {t.kpiProperties}
             </h2>
             <button
@@ -504,18 +531,18 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
 
           {loading ? (
-            <div className="flex-1 p-5 space-y-3">
+            <div className="flex-1 p-4 space-y-2.5">
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="h-12 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"
+                  className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"
                 />
               ))}
             </div>
           ) : availableProperties.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center px-6 py-10 text-center space-y-2.5">
-              <Building2 className="w-7 h-7 text-slate-300 dark:text-slate-600" />
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+            <div className="flex-1 flex flex-col items-center justify-center px-5 py-8 text-center space-y-2">
+              <Building2 className="w-6 h-6 text-slate-300 dark:text-slate-600" />
+              <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
                 {t.noPropertiesTitle}
               </p>
               <button
@@ -528,28 +555,28 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
           ) : (
             <ul className="flex-1 divide-y divide-slate-100 dark:divide-slate-800">
-              {availableProperties.slice(0, 5).map((p) => (
+              {availableProperties.slice(0, 4).map((p) => (
                 <li key={p.id}>
                   <button
                     type="button"
                     onClick={() => onNavigate('properties')}
-                    className="w-full px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors text-left cursor-pointer"
+                    className="w-full px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors text-left cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                      <p className="text-[13px] font-medium text-slate-900 dark:text-slate-100 truncate">
                         {p.title}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                         {[p.propertyCode, PROPERTY_TYPE_LABELS[p.propertyType][lang], p.township]
                           .filter(Boolean)
                           .join(' · ')}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      <p className="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                         {formatLakhs(p.priceLakhs, lang)}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         {LISTING_MODE_LABELS[p.listingMode][lang]}
                       </p>
                     </div>
