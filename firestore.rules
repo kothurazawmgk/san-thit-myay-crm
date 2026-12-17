@@ -30,6 +30,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidTeamCode(code) {
+      return code is string && code.size() >= 3 && code.size() <= 64 && code.matches('^[A-Z0-9_\\-]+$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -44,6 +48,26 @@ service cloud.firestore {
 
     function isRecordOwnerOrAdmin(ownerId) {
       return (isSignedIn() && ownerId == request.auth.uid) || isAdmin();
+    }
+
+    function teamMatchesPinAfter(code, pinVerifier) {
+      return existsAfter(/databases/$(database)/documents/teams/$(code))
+        && (
+          !getAfter(/databases/$(database)/documents/teams/$(code)).data.hasPin
+          || pinVerifier == getAfter(/databases/$(database)/documents/teams/$(code)).data.pinHash
+        );
+    }
+
+    function isTeamMember(teamCode) {
+      return isVerifiedUser()
+        && isValidTeamCode(teamCode)
+        && exists(/databases/$(database)/documents/teams/$(teamCode))
+        && exists(/databases/$(database)/documents/teams/$(teamCode)/members/$(request.auth.uid))
+        && (
+          !get(/databases/$(database)/documents/teams/$(teamCode)).data.hasPin
+          || get(/databases/$(database)/documents/teams/$(teamCode)/members/$(request.auth.uid)).data.pinVerifier
+             == get(/databases/$(database)/documents/teams/$(teamCode)).data.pinHash
+        );
     }
 
     // --- Validation Blueprints (Synchronized with firebase-blueprint.json) ---
@@ -202,6 +226,160 @@ service cloud.firestore {
       && data.outcomeNote is string && data.outcomeNote.size() <= 800
       && data.createdAt is timestamp
       && data.updatedAt is timestamp;
+    }
+
+    function isValidTeamWorkspace(data, code) {
+      return data.keys().hasAll([
+        'teamCode', 'createdByUid', 'hasPin', 'pinHash', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'teamCode', 'createdByUid', 'hasPin', 'pinHash', 'createdAt', 'updatedAt'
+      ])
+      && isValidTeamCode(data.teamCode)
+      && data.teamCode == code
+      && isValidId(data.createdByUid)
+      && data.hasPin is bool
+      && data.pinHash is string && data.pinHash.size() <= 64
+      && ((!data.hasPin && data.pinHash == '') || (data.hasPin && data.pinHash.size() == 64))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidTeamMembership(data, code, memberUid) {
+      return data.keys().hasAll([
+        'uid', 'teamCode', 'agentName', 'pinVerifier', 'joinedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'teamCode', 'agentName', 'pinVerifier', 'joinedAt'
+      ])
+      && isValidId(data.uid)
+      && data.uid == memberUid
+      && data.uid == request.auth.uid
+      && isValidTeamCode(data.teamCode)
+      && data.teamCode == code
+      && data.agentName is string && data.agentName.size() >= 1 && data.agentName.size() <= 120
+      && data.pinVerifier is string && data.pinVerifier.size() <= 64
+      && data.joinedAt is timestamp;
+    }
+
+    function isValidTeamClient(data, code, docId) {
+      return data.keys().hasAll([
+        'id', 'teamCode', 'ownerId', 'name', 'phone', 'email', 'secondaryContact',
+        'clientType', 'stage', 'budgetLakhs', 'preferredTownship', 'ward',
+        'propertyInterest', 'source', 'nextFollowupDate', 'notes',
+        'createdBy', 'isDeleted', 'createdAtMs', 'updatedAtMs', 'updatedAt', 'syncedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'teamCode', 'ownerId', 'name', 'phone', 'email', 'secondaryContact',
+        'clientType', 'stage', 'budgetLakhs', 'preferredTownship', 'ward',
+        'propertyInterest', 'source', 'nextFollowupDate', 'notes',
+        'createdBy', 'isDeleted', 'createdAtMs', 'updatedAtMs', 'updatedAt', 'syncedAt'
+      ])
+      && isValidId(data.id)
+      && data.id == docId
+      && isValidTeamCode(data.teamCode)
+      && data.teamCode == code
+      && isValidId(data.ownerId)
+      && data.name is string && data.name.size() <= 120
+      && data.phone is string && data.phone.size() <= 32
+      && data.email is string && data.email.size() <= 120
+      && data.secondaryContact is string && data.secondaryContact.size() <= 80
+      && data.clientType in ['buyer', 'tenant', 'owner', 'investor', 'agent']
+      && data.stage in ['new', 'contacted', 'site_visit', 'negotiation', 'closed_won', 'co_broker', 'lost']
+      && (data.budgetLakhs is int || data.budgetLakhs is float) && data.budgetLakhs >= 0 && data.budgetLakhs <= 10000000
+      && data.preferredTownship is string && data.preferredTownship.size() <= 80
+      && data.ward is string && data.ward.size() <= 80
+      && data.propertyInterest in ['condo', 'villa', 'land', 'apartment', 'commercial']
+      && data.source in ['facebook', 'phone', 'referral', 'walk_in', 'website']
+      && data.nextFollowupDate is string && data.nextFollowupDate.size() <= 20
+      && data.notes is string && data.notes.size() <= 1200
+      && data.createdBy is string && data.createdBy.size() <= 120
+      && data.isDeleted is bool
+      && (data.createdAtMs is int || data.createdAtMs is float) && data.createdAtMs >= 0
+      && (data.updatedAtMs is int || data.updatedAtMs is float) && data.updatedAtMs >= 0
+      && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40
+      && data.syncedAt is timestamp;
+    }
+
+    function isValidTeamListing(data, code, docId) {
+      return data.keys().hasAll([
+        'id', 'teamCode', 'ownerId', 'title', 'propertyCode', 'propertyType', 'landType',
+        'facing', 'listingMode', 'priceLakhs', 'commissionRate', 'township', 'ward',
+        'areaSize', 'squareFeet', 'pricePerSqft', 'bedrooms', 'sellerName', 'sellerPhone',
+        'status', 'description', 'recordedBy', 'recordedByMemberId', 'latitude', 'longitude',
+        'mapAddress', 'photoCount', 'createdBy', 'isDeleted', 'createdAtMs', 'updatedAtMs',
+        'updatedAt', 'syncedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'teamCode', 'ownerId', 'title', 'propertyCode', 'propertyType', 'landType',
+        'facing', 'listingMode', 'priceLakhs', 'commissionRate', 'township', 'ward',
+        'areaSize', 'squareFeet', 'pricePerSqft', 'bedrooms', 'sellerName', 'sellerPhone',
+        'status', 'description', 'recordedBy', 'recordedByMemberId', 'latitude', 'longitude',
+        'mapAddress', 'photoCount', 'createdBy', 'isDeleted', 'createdAtMs', 'updatedAtMs',
+        'updatedAt', 'syncedAt'
+      ])
+      && isValidId(data.id)
+      && data.id == docId
+      && isValidTeamCode(data.teamCode)
+      && data.teamCode == code
+      && isValidId(data.ownerId)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.propertyCode is string && data.propertyCode.size() >= 1 && data.propertyCode.size() <= 60
+      && data.propertyType in ['condo', 'villa', 'land', 'apartment', 'commercial']
+      && data.landType in ['', 'grant', 'grant_owner_name', 'permit', 'village_land', 'freehold', 'farmland', 'other']
+      && data.facing in ['', 'east', 'west', 'south', 'north']
+      && data.listingMode in ['sale', 'rent']
+      && (data.priceLakhs is int || data.priceLakhs is float) && data.priceLakhs >= 0 && data.priceLakhs <= 10000000
+      && data.commissionRate in ['', '1%', '2%', '3%', '4%', '5%', 'one_month']
+      && data.township is string && data.township.size() >= 1 && data.township.size() <= 80
+      && data.ward is string && data.ward.size() >= 1 && data.ward.size() <= 80
+      && data.areaSize is string && data.areaSize.size() <= 60
+      && data.squareFeet is string && data.squareFeet.size() <= 120
+      && data.pricePerSqft is string && data.pricePerSqft.size() <= 120
+      && (data.bedrooms is int || data.bedrooms is float) && data.bedrooms >= 0 && data.bedrooms <= 50
+      && data.sellerName is string && data.sellerName.size() <= 120
+      && data.sellerPhone is string && data.sellerPhone.size() <= 32
+      && data.status in ['available', 'reserved', 'sold']
+      && data.description is string && data.description.size() <= 1500
+      && data.recordedBy is string && data.recordedBy.size() <= 120
+      && data.recordedByMemberId is string && (data.recordedByMemberId == '' || isValidId(data.recordedByMemberId))
+      && (data.latitude is int || data.latitude is float) && data.latitude >= -90 && data.latitude <= 90
+      && (data.longitude is int || data.longitude is float) && data.longitude >= -180 && data.longitude <= 180
+      && data.mapAddress is string && data.mapAddress.size() <= 240
+      && (data.photoCount is int || data.photoCount is float) && data.photoCount >= 0 && data.photoCount <= 20
+      && data.createdBy is string && data.createdBy.size() <= 120
+      && data.isDeleted is bool
+      && (data.createdAtMs is int || data.createdAtMs is float) && data.createdAtMs >= 0
+      && (data.updatedAtMs is int || data.updatedAtMs is float) && data.updatedAtMs >= 0
+      && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40
+      && data.syncedAt is timestamp;
+    }
+
+    function isValidTeamFollowup(data, code, docId) {
+      return data.keys().hasAll([
+        'id', 'teamCode', 'ownerId', 'customerId', 'customerName', 'propertyId',
+        'channel', 'dueDate', 'status', 'summary', 'outcomeNote',
+        'createdBy', 'isDeleted', 'createdAtMs', 'updatedAtMs', 'updatedAt', 'syncedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'teamCode', 'ownerId', 'customerId', 'customerName', 'propertyId',
+        'channel', 'dueDate', 'status', 'summary', 'outcomeNote',
+        'createdBy', 'isDeleted', 'createdAtMs', 'updatedAtMs', 'updatedAt', 'syncedAt'
+      ])
+      && isValidId(data.id)
+      && data.id == docId
+      && isValidTeamCode(data.teamCode)
+      && data.teamCode == code
+      && isValidId(data.ownerId)
+      && isValidId(data.customerId)
+      && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+      && data.propertyId is string && (data.propertyId == '' || isValidId(data.propertyId))
+      && data.channel in ['call', 'site_visit', 'viber', 'meeting']
+      && data.dueDate is string && data.dueDate.size() >= 10 && data.dueDate.size() <= 20
+      && data.status in ['pending', 'completed', 'cancelled']
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
+      && data.outcomeNote is string && data.outcomeNote.size() <= 800
+      && data.createdBy is string && data.createdBy.size() <= 120
+      && data.isDeleted is bool
+      && (data.createdAtMs is int || data.createdAtMs is float) && data.createdAtMs >= 0
+      && (data.updatedAtMs is int || data.updatedAtMs is float) && data.updatedAtMs >= 0
+      && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40
+      && data.syncedAt is timestamp;
     }
 
     function ownsReferencedCustomer(custId) {
@@ -428,6 +606,134 @@ service cloud.firestore {
           )
         );
       allow delete: if isVerifiedUser() && isValidId(followupId) && isRecordOwnerOrAdmin(existing().ownerId);
+    }
+
+    // --- Team-Scoped Sync Workspace: /teams/{teamCode} ---
+    match /teams/{teamCode} {
+      allow get: if isVerifiedUser() && isValidTeamCode(teamCode);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidTeamCode(teamCode)
+        && isValidTeamWorkspace(incoming(), teamCode)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidTeamCode(teamCode)
+        && isValidTeamWorkspace(incoming(), teamCode)
+        && existing().createdByUid == request.auth.uid
+        && incoming().teamCode == existing().teamCode
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['hasPin', 'pinHash', 'updatedAt']);
+      allow delete: if false;
+
+      // --- Verified Team Membership: /teams/{teamCode}/members/{memberUid} ---
+      match /members/{memberUid} {
+        allow get: if isVerifiedUser()
+          && isValidTeamCode(teamCode)
+          && isValidId(memberUid)
+          && request.auth.uid == memberUid;
+        allow list: if false;
+        allow create, update: if isVerifiedUser()
+          && isValidTeamCode(teamCode)
+          && isValidId(memberUid)
+          && isValidTeamMembership(incoming(), teamCode, memberUid)
+          && incoming().joinedAt == request.time
+          && teamMatchesPinAfter(teamCode, incoming().pinVerifier);
+        allow delete: if isVerifiedUser()
+          && isValidTeamCode(teamCode)
+          && isValidId(memberUid)
+          && request.auth.uid == memberUid;
+      }
+
+      // --- Team-Scoped Clients: /teams/{teamCode}/clients/{clientId} ---
+      match /clients/{clientId} {
+        allow get: if isTeamMember(teamCode)
+          && isValidId(clientId)
+          && existing().teamCode == teamCode;
+        allow list: if isTeamMember(teamCode)
+          && existing().teamCode == teamCode;
+        allow create: if isTeamMember(teamCode)
+          && isValidId(clientId)
+          && isValidTeamClient(incoming(), teamCode, clientId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().syncedAt == request.time;
+        allow update: if isTeamMember(teamCode)
+          && isValidId(clientId)
+          && isValidTeamClient(incoming(), teamCode, clientId)
+          && incoming().id == existing().id
+          && incoming().teamCode == existing().teamCode
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAtMs == existing().createdAtMs
+          && incoming().syncedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'phone', 'email', 'secondaryContact', 'clientType', 'stage',
+            'budgetLakhs', 'preferredTownship', 'ward', 'propertyInterest', 'source',
+            'nextFollowupDate', 'notes', 'createdBy', 'isDeleted',
+            'updatedAtMs', 'updatedAt', 'syncedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      // --- Team-Scoped Listings: /teams/{teamCode}/listings/{listingId} ---
+      match /listings/{listingId} {
+        allow get: if isTeamMember(teamCode)
+          && isValidId(listingId)
+          && existing().teamCode == teamCode;
+        allow list: if isTeamMember(teamCode)
+          && existing().teamCode == teamCode;
+        allow create: if isTeamMember(teamCode)
+          && isValidId(listingId)
+          && isValidTeamListing(incoming(), teamCode, listingId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().syncedAt == request.time;
+        allow update: if isTeamMember(teamCode)
+          && isValidId(listingId)
+          && isValidTeamListing(incoming(), teamCode, listingId)
+          && incoming().id == existing().id
+          && incoming().teamCode == existing().teamCode
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAtMs == existing().createdAtMs
+          && incoming().syncedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'propertyCode', 'propertyType', 'landType', 'facing', 'listingMode',
+            'priceLakhs', 'commissionRate', 'township', 'ward', 'areaSize', 'squareFeet',
+            'pricePerSqft', 'bedrooms', 'sellerName', 'sellerPhone', 'status', 'description',
+            'recordedBy', 'recordedByMemberId', 'latitude', 'longitude', 'mapAddress',
+            'photoCount', 'createdBy', 'isDeleted', 'updatedAtMs', 'updatedAt', 'syncedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      // --- Team-Scoped Followups: /teams/{teamCode}/followups/{followupId} ---
+      match /followups/{followupId} {
+        allow get: if isTeamMember(teamCode)
+          && isValidId(followupId)
+          && existing().teamCode == teamCode;
+        allow list: if isTeamMember(teamCode)
+          && existing().teamCode == teamCode;
+        allow create: if isTeamMember(teamCode)
+          && isValidId(followupId)
+          && isValidTeamFollowup(incoming(), teamCode, followupId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().syncedAt == request.time;
+        allow update: if isTeamMember(teamCode)
+          && isValidId(followupId)
+          && isValidTeamFollowup(incoming(), teamCode, followupId)
+          && incoming().id == existing().id
+          && incoming().teamCode == existing().teamCode
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAtMs == existing().createdAtMs
+          && incoming().syncedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'customerId', 'customerName', 'propertyId', 'channel', 'dueDate', 'status',
+            'summary', 'outcomeNote', 'createdBy', 'isDeleted',
+            'updatedAtMs', 'updatedAt', 'syncedAt'
+          ]);
+        allow delete: if false;
+      }
     }
   }
 }

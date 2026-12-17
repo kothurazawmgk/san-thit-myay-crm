@@ -487,6 +487,143 @@
         }
       },
       "required": ["ownerId", "name", "role", "status", "updatedAt"]
+    },
+    "TeamWorkspace": {
+      "title": "TeamWorkspace",
+      "description": "Team-scoped sync workspace root storing optional SHA-256 PIN verifier hash.",
+      "type": "object",
+      "properties": {
+        "teamCode": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[A-Z0-9_\\-]+$" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hasPin": { "type": "boolean" },
+        "pinHash": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teamCode", "createdByUid", "hasPin", "pinHash", "createdAt", "updatedAt"]
+    },
+    "TeamMembership": {
+      "title": "TeamMembership",
+      "description": "Verified membership entry binding a signed-in user and SHA-256 PIN verifier to a TeamWorkspace.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teamCode": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[A-Z0-9_\\-]+$" },
+        "agentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "pinVerifier": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "teamCode", "agentName", "pinVerifier", "joinedAt"]
+    },
+    "TeamClient": {
+      "title": "TeamClient",
+      "description": "Team-scoped client/lead record synchronized across devices with updatedAt ISO conflict resolution and soft deletes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teamCode": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[A-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "secondaryContact": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "clientType": { "type": "string", "enum": ["buyer", "tenant", "owner", "investor", "agent"] },
+        "stage": { "type": "string", "enum": ["new", "contacted", "site_visit", "negotiation", "closed_won", "co_broker", "lost"] },
+        "budgetLakhs": { "type": "number" },
+        "preferredTownship": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "ward": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "propertyInterest": { "type": "string", "enum": ["condo", "villa", "land", "apartment", "commercial"] },
+        "source": { "type": "string", "enum": ["facebook", "phone", "referral", "walk_in", "website"] },
+        "nextFollowupDate": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 1200 },
+        "createdBy": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "isDeleted": { "type": "boolean" },
+        "createdAtMs": { "type": "number" },
+        "updatedAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "teamCode", "ownerId", "name", "phone", "email", "secondaryContact", "clientType",
+        "stage", "budgetLakhs", "preferredTownship", "ward", "propertyInterest", "source",
+        "nextFollowupDate", "notes", "createdBy", "isDeleted", "createdAtMs", "updatedAtMs", "updatedAt", "syncedAt"
+      ]
+    },
+    "TeamListing": {
+      "title": "TeamListing",
+      "description": "Team-scoped property listing record synchronized across devices with updatedAt ISO conflict resolution and soft deletes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teamCode": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[A-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "propertyCode": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "propertyType": { "type": "string", "enum": ["condo", "villa", "land", "apartment", "commercial"] },
+        "landType": { "type": "string", "enum": ["", "grant", "grant_owner_name", "permit", "village_land", "freehold", "farmland", "other"] },
+        "facing": { "type": "string", "enum": ["", "east", "west", "south", "north"] },
+        "listingMode": { "type": "string", "enum": ["sale", "rent"] },
+        "priceLakhs": { "type": "number" },
+        "commissionRate": { "type": "string", "enum": ["", "1%", "2%", "3%", "4%", "5%", "one_month"] },
+        "township": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ward": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "areaSize": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "squareFeet": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "pricePerSqft": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "bedrooms": { "type": "number" },
+        "sellerName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "sellerPhone": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "status": { "type": "string", "enum": ["available", "reserved", "sold"] },
+        "description": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "recordedBy": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "recordedByMemberId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "mapAddress": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "photoCount": { "type": "number" },
+        "createdBy": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "isDeleted": { "type": "boolean" },
+        "createdAtMs": { "type": "number" },
+        "updatedAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "teamCode", "ownerId", "title", "propertyCode", "propertyType", "landType", "facing",
+        "listingMode", "priceLakhs", "commissionRate", "township", "ward", "areaSize", "squareFeet",
+        "pricePerSqft", "bedrooms", "sellerName", "sellerPhone", "status", "description", "recordedBy",
+        "recordedByMemberId", "latitude", "longitude", "mapAddress", "photoCount", "createdBy",
+        "isDeleted", "createdAtMs", "updatedAtMs", "updatedAt", "syncedAt"
+      ]
+    },
+    "TeamFollowup": {
+      "title": "TeamFollowup",
+      "description": "Team-scoped follow-up record synchronized across devices with updatedAt ISO conflict resolution and soft deletes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teamCode": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[A-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "propertyId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "channel": { "type": "string", "enum": ["call", "site_visit", "viber", "meeting"] },
+        "dueDate": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "status": { "type": "string", "enum": ["pending", "completed", "cancelled"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "outcomeNote": { "type": "string", "minLength": 0, "maxLength": 800 },
+        "createdBy": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "isDeleted": { "type": "boolean" },
+        "createdAtMs": { "type": "number" },
+        "updatedAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "teamCode", "ownerId", "customerId", "customerName", "propertyId", "channel", "dueDate",
+        "status", "summary", "outcomeNote", "createdBy", "isDeleted", "createdAtMs", "updatedAtMs",
+        "updatedAt", "syncedAt"
+      ]
     }
   },
   "firestore": {
@@ -517,6 +654,26 @@
     "/followups/{followupId}": {
       "schema": { "$ref": "#/entities/Followup" },
       "description": "Follow-up tasks linked to an existing customer owned by the agent or managed by an Admin."
+    },
+    "/teams/{teamCode}": {
+      "schema": { "$ref": "#/entities/TeamWorkspace" },
+      "description": "Private team workspace metadata holding optional SHA-256 Team PIN hash; non-enumerable."
+    },
+    "/teams/{teamCode}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/TeamMembership" },
+      "description": "Verified team member PIN verifier binding a signed-in user to a TeamWorkspace."
+    },
+    "/teams/{teamCode}/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/TeamClient" },
+      "description": "Client records scoped strictly inside teams/{teamCode} for authorized team members only."
+    },
+    "/teams/{teamCode}/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/TeamListing" },
+      "description": "Property listings scoped strictly inside teams/{teamCode} for authorized team members only."
+    },
+    "/teams/{teamCode}/followups/{followupId}": {
+      "schema": { "$ref": "#/entities/TeamFollowup" },
+      "description": "Follow-up records scoped strictly inside teams/{teamCode} for authorized team members only."
     }
   }
 }

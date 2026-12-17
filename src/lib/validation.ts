@@ -47,6 +47,9 @@ export const FIELD_LIMITS = {
   SQUARE_FEET_MAX: 120,
   PRICE_PER_SQFT_MAX: 120,
   BEDROOMS_MAX: 50,
+  TEAM_CODE_MIN: 3,
+  TEAM_CODE_MAX: 64,
+  TEAM_CODE_PATTERN: /^[A-Z0-9_-]+$/,
 } as const;
 
 export const CLIENT_TYPES: ClientType[] = ['buyer', 'tenant', 'owner', 'investor', 'agent'];
@@ -118,6 +121,23 @@ export function generateSafeDocId(prefix: string): string {
 
 export function isValidSafeId(id: string): boolean {
   return id.length >= 1 && id.length <= FIELD_LIMITS.ID_MAX && FIELD_LIMITS.ID_PATTERN.test(id);
+}
+
+export function normalizeTeamCode(raw: string): string {
+  return (raw ?? '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^A-Z0-9_-]/g, '')
+    .slice(0, FIELD_LIMITS.TEAM_CODE_MAX);
+}
+
+export function isValidTeamCode(code: string): boolean {
+  return (
+    code.length >= FIELD_LIMITS.TEAM_CODE_MIN &&
+    code.length <= FIELD_LIMITS.TEAM_CODE_MAX &&
+    FIELD_LIMITS.TEAM_CODE_PATTERN.test(code)
+  );
 }
 
 function clampString(value: string, maxLen: number): string {

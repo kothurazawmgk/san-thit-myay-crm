@@ -23,6 +23,29 @@ import {
   signInWithGoogle,
   signOutUser,
 } from '../lib/firebase';
+import {
+  createEncryptedTeamBackupPayload,
+  ensureIsoTimestamp,
+  getActiveSyncFirebase,
+  getRecordUpdatedMs,
+  importEncryptedTeamBackup,
+  mergeRecordsByTimestamp,
+  normalizeCustomerRecord,
+  normalizeFollowupRecord,
+  normalizePropertyRecord,
+  readTeamCacheMap,
+  readTeamSyncMeta,
+  readTeamSyncSettings,
+  saveTeamSyncMeta,
+  saveTeamSyncSettings,
+  signInCustomFirebaseGoogle,
+  signOutCustomFirebase,
+  syncTeamData,
+  TeamSyncError,
+  triggerFileDownload,
+  writeTeamCacheMap,
+  type TeamCacheMap,
+} from '../lib/firebaseSync';
 import { buildMyanmarSampleData } from '../lib/sampleData';
 import {
   deletePropertyPhotos,
@@ -34,6 +57,8 @@ import {
   FIELD_LIMITS,
   generateSafeDocId,
   isValidSafeId,
+  isValidTeamCode,
+  normalizeTeamCode,
   sanitizeCustomerInput,
   sanitizeFollowupInput,
   sanitizePropertyInput,
@@ -44,6 +69,7 @@ import type {
   AgentProfileRecord,
   Customer,
   CustomerInput,
+  EncryptedBackupImportStats,
   Followup,
   FollowupInput,
   FollowupStatus,
@@ -55,6 +81,9 @@ import type {
   TeamMemberInput,
   TeamMemberStatus,
   TeamRole,
+  TeamSyncSettings,
+  TeamSyncStatus,
+  TeamSyncSummary,
 } from '../types/crm';
 import { useOnlineStatus } from './useOnlineStatus';
 
@@ -76,31 +105,14 @@ function readLocalStore(): LocalStoreData {
     const parsed = JSON.parse(raw) as Partial<LocalStoreData>;
     return {
       customers: Array.isArray(parsed.customers)
-        ? parsed.customers.map((c) => ({
-            ...c,
-            email: String(c.email ?? ''),
-            ward: String(c.ward ?? ''),
-          }))
+        ? parsed.customers.map((c) => normalizeCustomerRecord(c))
         : [],
       properties: Array.isArray(parsed.properties)
-        ? parsed.properties.map((p) => ({
-            ...p,
-            propertyCode: String(p.propertyCode ?? ''),
-            ward: String(p.ward ?? ''),
-            landType: p.landType ?? '',
-            facing: p.facing ?? '',
-            commissionRate: p.commissionRate ?? '',
-            squareFeet: p.squareFeet ? String(p.squareFeet) : '',
-            pricePerSqft: p.pricePerSqft ? String(p.pricePerSqft) : '',
-            recordedBy: String(p.recordedBy ?? ''),
-            recordedByMemberId: String(p.recordedByMemberId ?? ''),
-            latitude: Number(p.latitude ?? 0),
-            longitude: Number(p.longitude ?? 0),
-            mapAddress: String(p.mapAddress ?? ''),
-            photoCount: Number(p.photoCount ?? 0),
-          }))
+        ? parsed.properties.map((p) => normalizePropertyRecord(p))
         : [],
-      followups: Array.isArray(parsed.followups) ? parsed.followups : [],
+      followups: Array.isArray(parsed.followups)
+        ? parsed.followups.map((f) => normalizeFollowupRecord(f))
+        : [],
       teamMembers: Array.isArray(parsed.teamMembers) ? parsed.teamMembers : [],
     };
   } catch {
@@ -164,11 +176,55 @@ export function useCrmStore() {
     Record<string, StoredPropertyPhoto[]>
   >({});
 
+  // Team Sync & Offline-First Hybrid State
+  const [teamSettings, setTeamSettings] = useState<TeamSyncSettings>(() => readTeamSyncSettings());
+  const [teamCache, setTeamCache] = useState<TeamCacheMap>(() => readTeamCacheMap());
+  const [teamSyncState, setTeamSyncState] = useState<Exclude<TeamSyncStatus, 'offline'>>(() =>
+    readTeamSyncMeta().lastSyncedAt ? 'synced' : 'idle'
+  );
+  const [teamSyncError, setTeamSyncError] = useState<string | null>(null);
+  const [teamSyncErrorCode, setTeamSyncErrorCode] = useState<TeamSyncError['code'] | null>(null);
+  const [lastTeamSyncAt, setLastTeamSyncAt] = useState<string | null>(
+    () => readTeamSyncMeta().lastSyncedAt
+  );
+  const [lastTeamSyncSummary, setLastTeamSyncSummary] = useState<TeamSyncSummary | null>(
+    () => readTeamSyncMeta().lastSummary
+  );
+  const [customFirebaseUser, setCustomFirebaseUser] = useState<User | null>(null);
+
   useEffect(() => {
     void getAllPropertyPhotoMap().then((map) => setPropertyPhotosMap(map));
   }, []);
 
   const isEffectivelyOnline = browserOnline && !simulatedOffline;
+  const activeTeamCode = normalizeTeamCode(teamSettings.teamCode);
+  const hasActiveTeam = isValidTeamCode(activeTeamCode);
+  const effectiveTeamSyncStatus: TeamSyncStatus = !isEffectivelyOnline
+    ? 'offline'
+    : teamSyncState;
+
+  useEffect(() => {
+    if (!teamSettings.customFirebaseEnabled) {
+      setCustomFirebaseUser(null);
+      return;
+    }
+    let unsub: (() => void) | undefined;
+    let cancelled = false;
+    void getActiveSyncFirebase(teamSettings)
+      .then(({ auth: customAuth }) => {
+        if (cancelled) return;
+        unsub = onAuthStateChanged(customAuth, (u) => {
+          setCustomFirebaseUser(u);
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setCustomFirebaseUser(null);
+      });
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
+  }, [teamSettings]);
 
   // Propagate fatal Firestore errors to ErrorBoundary via render throw if triggered
   if (fatalError) {
@@ -253,6 +309,8 @@ export function useCrmStore() {
       (snapshot) => {
         const items: Customer[] = snapshot.docs.map((d) => {
           const data = d.data();
+          const createdMs = tsToMs(data.createdAt);
+          const updatedMs = tsToMs(data.updatedAt);
           return {
             id: d.id,
             ownerId: String(data.ownerId ?? uid),
@@ -269,8 +327,9 @@ export function useCrmStore() {
             source: data.source ?? 'phone',
             nextFollowupDate: String(data.nextFollowupDate ?? ''),
             notes: String(data.notes ?? ''),
-            createdAtMs: tsToMs(data.createdAt),
-            updatedAtMs: tsToMs(data.updatedAt),
+            createdAtMs: createdMs,
+            updatedAtMs: updatedMs,
+            updatedAt: ensureIsoTimestamp(undefined, updatedMs),
             hasPendingWrites: d.metadata.hasPendingWrites,
           };
         });
@@ -293,6 +352,8 @@ export function useCrmStore() {
       (snapshot) => {
         const items: Property[] = snapshot.docs.map((d) => {
           const data = d.data();
+          const createdMs = tsToMs(data.createdAt);
+          const updatedMs = tsToMs(data.updatedAt);
           return {
             id: d.id,
             ownerId: String(data.ownerId ?? uid),
@@ -326,8 +387,9 @@ export function useCrmStore() {
             longitude: Number(data.longitude ?? 0),
             mapAddress: String(data.mapAddress ?? ''),
             photoCount: Number(data.photoCount ?? 0),
-            createdAtMs: tsToMs(data.createdAt),
-            updatedAtMs: tsToMs(data.updatedAt),
+            createdAtMs: createdMs,
+            updatedAtMs: updatedMs,
+            updatedAt: ensureIsoTimestamp(undefined, updatedMs),
             hasPendingWrites: d.metadata.hasPendingWrites,
           };
         });
@@ -350,6 +412,8 @@ export function useCrmStore() {
       (snapshot) => {
         const items: Followup[] = snapshot.docs.map((d) => {
           const data = d.data();
+          const createdMs = tsToMs(data.createdAt);
+          const updatedMs = tsToMs(data.updatedAt);
           return {
             id: d.id,
             ownerId: String(data.ownerId ?? uid),
@@ -361,8 +425,9 @@ export function useCrmStore() {
             status: data.status ?? 'pending',
             summary: String(data.summary ?? ''),
             outcomeNote: String(data.outcomeNote ?? ''),
-            createdAtMs: tsToMs(data.createdAt),
-            updatedAtMs: tsToMs(data.updatedAt),
+            createdAtMs: createdMs,
+            updatedAtMs: updatedMs,
+            updatedAt: ensureIsoTimestamp(undefined, updatedMs),
             hasPendingWrites: d.metadata.hasPendingWrites,
           };
         });
@@ -592,11 +657,76 @@ export function useCrmStore() {
     });
   }, []);
 
-  const isCloudMode = Boolean(uid);
+  const updateTeamCacheBucket = useCallback(
+    (
+      teamCode: string,
+      updater: (prev: TeamCacheMap[string]) => TeamCacheMap[string]
+    ) => {
+      const normalized = normalizeTeamCode(teamCode);
+      if (!isValidTeamCode(normalized)) return;
+      setTeamCache((prev) => {
+        const currentBucket = prev[normalized] ?? {
+          customers: [],
+          properties: [],
+          followups: [],
+        };
+        const nextMap: TeamCacheMap = {
+          ...prev,
+          [normalized]: updater(currentBucket),
+        };
+        writeTeamCacheMap(nextMap);
+        return nextMap;
+      });
+    },
+    []
+  );
 
-  const customers = isCloudMode ? cloudCustomers : localStore.customers;
-  const properties = isCloudMode ? cloudProperties : localStore.properties;
-  const followups = isCloudMode ? cloudFollowups : localStore.followups;
+  const isCloudMode = Boolean(uid);
+  const activeAgentName =
+    teamSettings.agentName.trim() || user?.displayName || user?.email || '';
+
+  const activeTeamBucket = hasActiveTeam ? teamCache[activeTeamCode] : undefined;
+
+  // Merge active dataset cleanly by ID + updatedAt timestamp, scoped strictly to the active Team Code (if set)
+  const rawMergedCustomers = useMemo(() => {
+    const base = (isCloudMode ? cloudCustomers : localStore.customers).filter(
+      (c) => !hasActiveTeam || !c.teamCode || normalizeTeamCode(c.teamCode) === activeTeamCode
+    );
+    if (!hasActiveTeam || !activeTeamBucket) return base;
+    return mergeRecordsByTimestamp(base, activeTeamBucket.customers).merged;
+  }, [isCloudMode, cloudCustomers, localStore.customers, hasActiveTeam, activeTeamCode, activeTeamBucket]);
+
+  const rawMergedProperties = useMemo(() => {
+    const base = (isCloudMode ? cloudProperties : localStore.properties).filter(
+      (p) => !hasActiveTeam || !p.teamCode || normalizeTeamCode(p.teamCode) === activeTeamCode
+    );
+    if (!hasActiveTeam || !activeTeamBucket) return base;
+    return mergeRecordsByTimestamp(base, activeTeamBucket.properties).merged;
+  }, [isCloudMode, cloudProperties, localStore.properties, hasActiveTeam, activeTeamCode, activeTeamBucket]);
+
+  const rawMergedFollowups = useMemo(() => {
+    const base = (isCloudMode ? cloudFollowups : localStore.followups).filter(
+      (f) => !hasActiveTeam || !f.teamCode || normalizeTeamCode(f.teamCode) === activeTeamCode
+    );
+    if (!hasActiveTeam || !activeTeamBucket) return base;
+    return mergeRecordsByTimestamp(base, activeTeamBucket.followups).merged.sort((a, b) =>
+      a.dueDate.localeCompare(b.dueDate)
+    );
+  }, [isCloudMode, cloudFollowups, localStore.followups, hasActiveTeam, activeTeamCode, activeTeamBucket]);
+
+  const customers = useMemo(
+    () => rawMergedCustomers.filter((c) => !c.isDeleted),
+    [rawMergedCustomers]
+  );
+  const properties = useMemo(
+    () => rawMergedProperties.filter((p) => !p.isDeleted),
+    [rawMergedProperties]
+  );
+  const followups = useMemo(
+    () => rawMergedFollowups.filter((f) => !f.isDeleted),
+    [rawMergedFollowups]
+  );
+
   const teamMembers = isCloudMode
     ? isAdmin
       ? cloudTeamMembers
@@ -613,9 +743,9 @@ export function useCrmStore() {
   }, [isCloudMode, cloudCustomers, cloudProperties, cloudFollowups]);
 
   const localDraftCount =
-    localStore.customers.length +
-    localStore.properties.length +
-    localStore.followups.length +
+    localStore.customers.filter((c) => !c.isDeleted).length +
+    localStore.properties.filter((p) => !p.isDeleted).length +
+    localStore.followups.filter((f) => !f.isDeleted).length +
     (isAdmin ? localStore.teamMembers.length : 0);
 
   // Helper to run Firestore write seamlessly while offline (returns immediately after queueing in local cache)
@@ -635,29 +765,87 @@ export function useCrmStore() {
     [isEffectivelyOnline]
   );
 
+  const upsertCustomerInTeamCache = useCallback(
+    (rec: Customer) => {
+      if (!hasActiveTeam) return;
+      updateTeamCacheBucket(activeTeamCode, (bucket) => {
+        const exists = bucket.customers.some((c) => c.id === rec.id);
+        return {
+          ...bucket,
+          customers: exists
+            ? bucket.customers.map((c) => (c.id === rec.id ? rec : c))
+            : [rec, ...bucket.customers],
+        };
+      });
+    },
+    [hasActiveTeam, activeTeamCode, updateTeamCacheBucket]
+  );
+
+  const upsertPropertyInTeamCache = useCallback(
+    (rec: Property) => {
+      if (!hasActiveTeam) return;
+      updateTeamCacheBucket(activeTeamCode, (bucket) => {
+        const exists = bucket.properties.some((p) => p.id === rec.id);
+        return {
+          ...bucket,
+          properties: exists
+            ? bucket.properties.map((p) => (p.id === rec.id ? rec : p))
+            : [rec, ...bucket.properties],
+        };
+      });
+    },
+    [hasActiveTeam, activeTeamCode, updateTeamCacheBucket]
+  );
+
+  const upsertFollowupInTeamCache = useCallback(
+    (rec: Followup) => {
+      if (!hasActiveTeam) return;
+      updateTeamCacheBucket(activeTeamCode, (bucket) => {
+        const exists = bucket.followups.some((f) => f.id === rec.id);
+        const nextList = exists
+          ? bucket.followups.map((f) => (f.id === rec.id ? rec : f))
+          : [rec, ...bucket.followups];
+        return {
+          ...bucket,
+          followups: nextList.sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+        };
+      });
+    },
+    [hasActiveTeam, activeTeamCode, updateTeamCacheBucket]
+  );
+
   // --- Customer CRUD ---
   const createCustomer = useCallback(
     async (rawInput: CustomerInput): Promise<Customer> => {
       const clean = sanitizeCustomerInput(rawInput);
       const id = generateSafeDocId('cust');
       const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+
+      const newRec: Customer = {
+        id,
+        ownerId: uid || 'local_device',
+        ...clean,
+        createdAtMs: now,
+        updatedAtMs: now,
+        updatedAt: nowIso,
+        teamCode: hasActiveTeam ? activeTeamCode : undefined,
+        createdBy: activeAgentName || undefined,
+        isDeleted: false,
+        hasPendingWrites: uid ? !isEffectivelyOnline : false,
+        isLocalOnly: !uid,
+      };
 
       if (!uid) {
-        const localRec: Customer = {
-          id,
-          ownerId: 'local_device',
-          ...clean,
-          createdAtMs: now,
-          updatedAtMs: now,
-          isLocalOnly: true,
-        };
         updateLocal((prev) => ({
           ...prev,
-          customers: [localRec, ...prev.customers],
+          customers: [newRec, ...prev.customers],
         }));
-        return localRec;
+        upsertCustomerInTeamCache(newRec);
+        return newRec;
       }
 
+      upsertCustomerInTeamCache(newRec);
       const path = `customers/${id}`;
       await executeFirestoreWrite(OperationType.CREATE, path, () =>
         setDoc(doc(db, 'customers', id), {
@@ -668,43 +856,100 @@ export function useCrmStore() {
         })
       );
 
-      return {
-        id,
-        ownerId: uid,
-        ...clean,
-        createdAtMs: now,
-        updatedAtMs: now,
-        hasPendingWrites: !isEffectivelyOnline,
-      };
+      return newRec;
     },
-    [uid, updateLocal, executeFirestoreWrite, isEffectivelyOnline]
+    [
+      uid,
+      hasActiveTeam,
+      activeTeamCode,
+      activeAgentName,
+      isEffectivelyOnline,
+      updateLocal,
+      upsertCustomerInTeamCache,
+      executeFirestoreWrite,
+    ]
   );
 
   const updateCustomer = useCallback(
     async (id: string, rawInput: CustomerInput): Promise<void> => {
       const clean = sanitizeCustomerInput(rawInput);
+      const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+      const existing = rawMergedCustomers.find((c) => c.id === id);
+
+      if (hasActiveTeam && existing) {
+        upsertCustomerInTeamCache({
+          ...existing,
+          ...clean,
+          updatedAtMs: now,
+          updatedAt: nowIso,
+          teamCode: activeTeamCode,
+          createdBy: existing.createdBy || activeAgentName || undefined,
+          isDeleted: false,
+        });
+      }
+
       if (!uid) {
         updateLocal((prev) => ({
           ...prev,
           customers: prev.customers.map((c) =>
-            c.id === id ? { ...c, ...clean, updatedAtMs: Date.now() } : c
+            c.id === id
+              ? {
+                  ...c,
+                  ...clean,
+                  updatedAtMs: now,
+                  updatedAt: nowIso,
+                  teamCode: hasActiveTeam ? activeTeamCode : c.teamCode,
+                  isDeleted: false,
+                }
+              : c
           ),
         }));
         return;
       }
-      const path = `customers/${id}`;
-      await executeFirestoreWrite(OperationType.UPDATE, path, () =>
-        updateDoc(doc(db, 'customers', id), {
-          ...clean,
-          updatedAt: serverTimestamp(),
-        })
-      );
+
+      const ownCloudDoc = cloudCustomers.find((c) => c.id === id);
+      if (ownCloudDoc && (isAdmin || ownCloudDoc.ownerId === uid)) {
+        const path = `customers/${id}`;
+        await executeFirestoreWrite(OperationType.UPDATE, path, () =>
+          updateDoc(doc(db, 'customers', id), {
+            ...clean,
+            updatedAt: serverTimestamp(),
+          })
+        );
+      }
     },
-    [uid, updateLocal, executeFirestoreWrite]
+    [
+      uid,
+      isAdmin,
+      hasActiveTeam,
+      activeTeamCode,
+      activeAgentName,
+      rawMergedCustomers,
+      cloudCustomers,
+      updateLocal,
+      upsertCustomerInTeamCache,
+      executeFirestoreWrite,
+    ]
   );
 
   const updateCustomerStage = useCallback(
     async (id: string, stage: LeadStage, nextFollowupDate?: string): Promise<void> => {
+      const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+      const existing = rawMergedCustomers.find((c) => c.id === id);
+
+      if (hasActiveTeam && existing) {
+        upsertCustomerInTeamCache({
+          ...existing,
+          stage,
+          nextFollowupDate: nextFollowupDate ?? existing.nextFollowupDate,
+          updatedAtMs: now,
+          updatedAt: nowIso,
+          teamCode: activeTeamCode,
+        });
+      }
+
       if (!uid) {
         updateLocal((prev) => ({
           ...prev,
@@ -714,44 +959,115 @@ export function useCrmStore() {
                   ...c,
                   stage,
                   nextFollowupDate: nextFollowupDate ?? c.nextFollowupDate,
-                  updatedAtMs: Date.now(),
+                  updatedAtMs: now,
+                  updatedAt: nowIso,
                 }
               : c
           ),
         }));
         return;
       }
-      const path = `customers/${id}`;
-      const patch: Record<string, unknown> = {
-        stage,
-        updatedAt: serverTimestamp(),
-      };
-      if (nextFollowupDate !== undefined) {
-        patch.nextFollowupDate = nextFollowupDate.slice(0, 20);
+
+      const ownCloudDoc = cloudCustomers.find((c) => c.id === id);
+      if (ownCloudDoc && (isAdmin || ownCloudDoc.ownerId === uid)) {
+        const path = `customers/${id}`;
+        const patch: Record<string, unknown> = {
+          stage,
+          updatedAt: serverTimestamp(),
+        };
+        if (nextFollowupDate !== undefined) {
+          patch.nextFollowupDate = nextFollowupDate.slice(0, 20);
+        }
+        await executeFirestoreWrite(OperationType.UPDATE, path, () =>
+          updateDoc(doc(db, 'customers', id), patch)
+        );
       }
-      await executeFirestoreWrite(OperationType.UPDATE, path, () =>
-        updateDoc(doc(db, 'customers', id), patch)
-      );
     },
-    [uid, updateLocal, executeFirestoreWrite]
+    [
+      uid,
+      isAdmin,
+      hasActiveTeam,
+      activeTeamCode,
+      rawMergedCustomers,
+      cloudCustomers,
+      updateLocal,
+      upsertCustomerInTeamCache,
+      executeFirestoreWrite,
+    ]
   );
 
   const deleteCustomer = useCallback(
     async (id: string): Promise<void> => {
+      const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+      const existing = rawMergedCustomers.find((c) => c.id === id);
+
+      if (hasActiveTeam) {
+        updateTeamCacheBucket(activeTeamCode, (bucket) => {
+          const target =
+            bucket.customers.find((c) => c.id === id) ?? existing;
+          const nextCustomers = target
+            ? [
+                ...bucket.customers.filter((c) => c.id !== id),
+                {
+                  ...target,
+                  teamCode: activeTeamCode,
+                  isDeleted: true,
+                  updatedAtMs: now,
+                  updatedAt: nowIso,
+                },
+              ]
+            : bucket.customers;
+          const relatedFollowups = rawMergedFollowups.filter((f) => f.customerId === id);
+          const remainingFollowups = bucket.followups.filter((f) => f.customerId !== id);
+          const tombstoneFollowups = relatedFollowups.map((f) => ({
+            ...f,
+            teamCode: activeTeamCode,
+            isDeleted: true,
+            updatedAtMs: now,
+            updatedAt: nowIso,
+          }));
+          return {
+            ...bucket,
+            customers: nextCustomers,
+            followups: [...remainingFollowups, ...tombstoneFollowups],
+          };
+        });
+      }
+
       if (!uid) {
         updateLocal((prev) => ({
           ...prev,
-          customers: prev.customers.filter((c) => c.id !== id),
-          followups: prev.followups.filter((f) => f.customerId !== id),
+          customers: prev.customers.map((c) =>
+            c.id === id ? { ...c, isDeleted: true, updatedAtMs: now, updatedAt: nowIso } : c
+          ),
+          followups: prev.followups.map((f) =>
+            f.customerId === id ? { ...f, isDeleted: true, updatedAtMs: now, updatedAt: nowIso } : f
+          ),
         }));
         return;
       }
-      const path = `customers/${id}`;
-      await executeFirestoreWrite(OperationType.DELETE, path, () =>
-        deleteDoc(doc(db, 'customers', id))
-      );
+
+      const ownCloudDoc = cloudCustomers.find((c) => c.id === id);
+      if (ownCloudDoc && (isAdmin || ownCloudDoc.ownerId === uid)) {
+        const path = `customers/${id}`;
+        await executeFirestoreWrite(OperationType.DELETE, path, () =>
+          deleteDoc(doc(db, 'customers', id))
+        );
+      }
     },
-    [uid, updateLocal, executeFirestoreWrite]
+    [
+      uid,
+      isAdmin,
+      hasActiveTeam,
+      activeTeamCode,
+      rawMergedCustomers,
+      rawMergedFollowups,
+      cloudCustomers,
+      updateLocal,
+      updateTeamCacheBucket,
+      executeFirestoreWrite,
+    ]
   );
 
   // --- Property CRUD ---
@@ -760,23 +1076,32 @@ export function useCrmStore() {
       const clean = sanitizePropertyInput(rawInput);
       const id = generateSafeDocId('prop');
       const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+
+      const newRec: Property = {
+        id,
+        ownerId: uid || 'local_device',
+        ...clean,
+        createdAtMs: now,
+        updatedAtMs: now,
+        updatedAt: nowIso,
+        teamCode: hasActiveTeam ? activeTeamCode : undefined,
+        createdBy: clean.recordedBy || activeAgentName || undefined,
+        isDeleted: false,
+        hasPendingWrites: uid ? !isEffectivelyOnline : false,
+        isLocalOnly: !uid,
+      };
 
       if (!uid) {
-        const localRec: Property = {
-          id,
-          ownerId: 'local_device',
-          ...clean,
-          createdAtMs: now,
-          updatedAtMs: now,
-          isLocalOnly: true,
-        };
         updateLocal((prev) => ({
           ...prev,
-          properties: [localRec, ...prev.properties],
+          properties: [newRec, ...prev.properties],
         }));
-        return localRec;
+        upsertPropertyInTeamCache(newRec);
+        return newRec;
       }
 
+      upsertPropertyInTeamCache(newRec);
       const path = `properties/${id}`;
       await executeFirestoreWrite(OperationType.CREATE, path, () =>
         setDoc(doc(db, 'properties', id), {
@@ -787,61 +1112,133 @@ export function useCrmStore() {
         })
       );
 
-      return {
-        id,
-        ownerId: uid,
-        ...clean,
-        createdAtMs: now,
-        updatedAtMs: now,
-        hasPendingWrites: !isEffectivelyOnline,
-      };
+      return newRec;
     },
-    [uid, updateLocal, executeFirestoreWrite, isEffectivelyOnline]
+    [
+      uid,
+      hasActiveTeam,
+      activeTeamCode,
+      activeAgentName,
+      isEffectivelyOnline,
+      updateLocal,
+      upsertPropertyInTeamCache,
+      executeFirestoreWrite,
+    ]
   );
 
   const updateProperty = useCallback(
     async (id: string, rawInput: PropertyInput): Promise<void> => {
       const clean = sanitizePropertyInput(rawInput);
+      const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+      const existing = rawMergedProperties.find((p) => p.id === id);
+
+      if (hasActiveTeam && existing && existing.status !== 'sold') {
+        upsertPropertyInTeamCache({
+          ...existing,
+          ...clean,
+          updatedAtMs: now,
+          updatedAt: nowIso,
+          teamCode: activeTeamCode,
+          createdBy: existing.createdBy || clean.recordedBy || activeAgentName || undefined,
+          isDeleted: false,
+        });
+      }
+
       if (!uid) {
         updateLocal((prev) => ({
           ...prev,
           properties: prev.properties.map((p) =>
-            p.id === id && p.status !== 'sold' ? { ...p, ...clean, updatedAtMs: Date.now() } : p
+            p.id === id && p.status !== 'sold'
+              ? {
+                  ...p,
+                  ...clean,
+                  updatedAtMs: now,
+                  updatedAt: nowIso,
+                  teamCode: hasActiveTeam ? activeTeamCode : p.teamCode,
+                  isDeleted: false,
+                }
+              : p
           ),
         }));
         return;
       }
-      const path = `properties/${id}`;
-      await executeFirestoreWrite(OperationType.UPDATE, path, () =>
-        updateDoc(doc(db, 'properties', id), {
-          ...clean,
-          updatedAt: serverTimestamp(),
-        })
-      );
+
+      const ownCloudDoc = cloudProperties.find((p) => p.id === id);
+      if (ownCloudDoc && (isAdmin || ownCloudDoc.ownerId === uid)) {
+        const path = `properties/${id}`;
+        await executeFirestoreWrite(OperationType.UPDATE, path, () =>
+          updateDoc(doc(db, 'properties', id), {
+            ...clean,
+            updatedAt: serverTimestamp(),
+          })
+        );
+      }
     },
-    [uid, updateLocal, executeFirestoreWrite]
+    [
+      uid,
+      isAdmin,
+      hasActiveTeam,
+      activeTeamCode,
+      activeAgentName,
+      rawMergedProperties,
+      cloudProperties,
+      updateLocal,
+      upsertPropertyInTeamCache,
+      executeFirestoreWrite,
+    ]
   );
 
   const updatePropertyStatus = useCallback(
     async (id: string, status: PropertyStatus): Promise<void> => {
+      const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+      const existing = rawMergedProperties.find((p) => p.id === id);
+
+      if (hasActiveTeam && existing && existing.status !== 'sold') {
+        upsertPropertyInTeamCache({
+          ...existing,
+          status,
+          updatedAtMs: now,
+          updatedAt: nowIso,
+          teamCode: activeTeamCode,
+        });
+      }
+
       if (!uid) {
         updateLocal((prev) => ({
           ...prev,
           properties: prev.properties.map((p) =>
-            p.id === id && p.status !== 'sold' ? { ...p, status, updatedAtMs: Date.now() } : p
+            p.id === id && p.status !== 'sold'
+              ? { ...p, status, updatedAtMs: now, updatedAt: nowIso }
+              : p
           ),
         }));
         return;
       }
-      const path = `properties/${id}`;
-      await executeFirestoreWrite(OperationType.UPDATE, path, () =>
-        updateDoc(doc(db, 'properties', id), {
-          status,
-          updatedAt: serverTimestamp(),
-        })
-      );
+
+      const ownCloudDoc = cloudProperties.find((p) => p.id === id);
+      if (ownCloudDoc && (isAdmin || ownCloudDoc.ownerId === uid)) {
+        const path = `properties/${id}`;
+        await executeFirestoreWrite(OperationType.UPDATE, path, () =>
+          updateDoc(doc(db, 'properties', id), {
+            status,
+            updatedAt: serverTimestamp(),
+          })
+        );
+      }
     },
-    [uid, updateLocal, executeFirestoreWrite]
+    [
+      uid,
+      isAdmin,
+      hasActiveTeam,
+      activeTeamCode,
+      rawMergedProperties,
+      cloudProperties,
+      updateLocal,
+      upsertPropertyInTeamCache,
+      executeFirestoreWrite,
+    ]
   );
 
   const updatePropertyLocation = useCallback(
@@ -854,6 +1251,21 @@ export function useCrmStore() {
       const cleanLat = Math.min(90, Math.max(-90, Number(latitude) || 0));
       const cleanLng = Math.min(180, Math.max(-180, Number(longitude) || 0));
       const cleanAddr = mapAddress.trim().slice(0, FIELD_LIMITS.MAP_ADDRESS_MAX);
+      const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+      const existing = rawMergedProperties.find((p) => p.id === id);
+
+      if (hasActiveTeam && existing && existing.status !== 'sold') {
+        upsertPropertyInTeamCache({
+          ...existing,
+          latitude: cleanLat,
+          longitude: cleanLng,
+          mapAddress: cleanAddr,
+          updatedAtMs: now,
+          updatedAt: nowIso,
+          teamCode: activeTeamCode,
+        });
+      }
 
       if (!uid) {
         updateLocal((prev) => ({
@@ -865,7 +1277,8 @@ export function useCrmStore() {
                   latitude: cleanLat,
                   longitude: cleanLng,
                   mapAddress: cleanAddr,
-                  updatedAtMs: Date.now(),
+                  updatedAtMs: now,
+                  updatedAt: nowIso,
                 }
               : p
           ),
@@ -873,20 +1286,32 @@ export function useCrmStore() {
         return;
       }
 
-      const existing = cloudProperties.find((p) => p.id === id);
-      const currentPhotoCount = existing ? Number(existing.photoCount ?? 0) : 0;
-      const path = `properties/${id}`;
-      await executeFirestoreWrite(OperationType.UPDATE, path, () =>
-        updateDoc(doc(db, 'properties', id), {
-          latitude: cleanLat,
-          longitude: cleanLng,
-          mapAddress: cleanAddr,
-          photoCount: currentPhotoCount,
-          updatedAt: serverTimestamp(),
-        })
-      );
+      const ownCloudDoc = cloudProperties.find((p) => p.id === id);
+      if (ownCloudDoc && (isAdmin || ownCloudDoc.ownerId === uid)) {
+        const currentPhotoCount = Number(ownCloudDoc.photoCount ?? 0);
+        const path = `properties/${id}`;
+        await executeFirestoreWrite(OperationType.UPDATE, path, () =>
+          updateDoc(doc(db, 'properties', id), {
+            latitude: cleanLat,
+            longitude: cleanLng,
+            mapAddress: cleanAddr,
+            photoCount: currentPhotoCount,
+            updatedAt: serverTimestamp(),
+          })
+        );
+      }
     },
-    [uid, cloudProperties, updateLocal, executeFirestoreWrite]
+    [
+      uid,
+      isAdmin,
+      hasActiveTeam,
+      activeTeamCode,
+      rawMergedProperties,
+      cloudProperties,
+      updateLocal,
+      upsertPropertyInTeamCache,
+      executeFirestoreWrite,
+    ]
   );
 
   const savePhotosForProperty = useCallback(
@@ -914,19 +1339,50 @@ export function useCrmStore() {
         delete next[id];
         return next;
       });
+
+      const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+      const existing = rawMergedProperties.find((p) => p.id === id);
+
+      if (hasActiveTeam && existing) {
+        upsertPropertyInTeamCache({
+          ...existing,
+          teamCode: activeTeamCode,
+          isDeleted: true,
+          updatedAtMs: now,
+          updatedAt: nowIso,
+        });
+      }
+
       if (!uid) {
         updateLocal((prev) => ({
           ...prev,
-          properties: prev.properties.filter((p) => p.id !== id),
+          properties: prev.properties.map((p) =>
+            p.id === id ? { ...p, isDeleted: true, updatedAtMs: now, updatedAt: nowIso } : p
+          ),
         }));
         return;
       }
-      const path = `properties/${id}`;
-      await executeFirestoreWrite(OperationType.DELETE, path, () =>
-        deleteDoc(doc(db, 'properties', id))
-      );
+
+      const ownCloudDoc = cloudProperties.find((p) => p.id === id);
+      if (ownCloudDoc && (isAdmin || ownCloudDoc.ownerId === uid)) {
+        const path = `properties/${id}`;
+        await executeFirestoreWrite(OperationType.DELETE, path, () =>
+          deleteDoc(doc(db, 'properties', id))
+        );
+      }
     },
-    [uid, updateLocal, executeFirestoreWrite]
+    [
+      uid,
+      isAdmin,
+      hasActiveTeam,
+      activeTeamCode,
+      rawMergedProperties,
+      cloudProperties,
+      updateLocal,
+      upsertPropertyInTeamCache,
+      executeFirestoreWrite,
+    ]
   );
 
   // --- Follow-up CRUD ---
@@ -935,124 +1391,244 @@ export function useCrmStore() {
       const clean = sanitizeFollowupInput(rawInput);
       const id = generateSafeDocId('fup');
       const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+
+      const newRec: Followup = {
+        id,
+        ownerId: uid || 'local_device',
+        ...clean,
+        createdAtMs: now,
+        updatedAtMs: now,
+        updatedAt: nowIso,
+        teamCode: hasActiveTeam ? activeTeamCode : undefined,
+        createdBy: activeAgentName || undefined,
+        isDeleted: false,
+        hasPendingWrites: uid ? !isEffectivelyOnline : false,
+        isLocalOnly: !uid,
+      };
 
       if (!uid) {
-        const localRec: Followup = {
-          id,
-          ownerId: 'local_device',
-          ...clean,
-          createdAtMs: now,
-          updatedAtMs: now,
-          isLocalOnly: true,
-        };
         updateLocal((prev) => ({
           ...prev,
-          followups: [localRec, ...prev.followups].sort((a, b) =>
+          followups: [newRec, ...prev.followups].sort((a, b) =>
             a.dueDate.localeCompare(b.dueDate)
           ),
           customers: prev.customers.map((c) =>
             c.id === clean.customerId
-              ? { ...c, nextFollowupDate: clean.dueDate, updatedAtMs: now }
+              ? { ...c, nextFollowupDate: clean.dueDate, updatedAtMs: now, updatedAt: nowIso }
               : c
           ),
         }));
-        return localRec;
+        upsertFollowupInTeamCache(newRec);
+        return newRec;
       }
 
-      const path = `followups/${id}`;
-      await executeFirestoreWrite(OperationType.CREATE, path, async () => {
-        const batch = writeBatch(db);
-        batch.set(doc(db, 'followups', id), {
-          ownerId: uid,
-          ...clean,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        batch.update(doc(db, 'customers', clean.customerId), {
+      upsertFollowupInTeamCache(newRec);
+      const relatedCustomer = rawMergedCustomers.find((c) => c.id === clean.customerId);
+      if (hasActiveTeam && relatedCustomer) {
+        upsertCustomerInTeamCache({
+          ...relatedCustomer,
           nextFollowupDate: clean.dueDate,
-          updatedAt: serverTimestamp(),
+          updatedAtMs: now,
+          updatedAt: nowIso,
+          teamCode: activeTeamCode,
         });
-        await batch.commit();
-      });
+      }
 
-      return {
-        id,
-        ownerId: uid,
-        ...clean,
-        createdAtMs: now,
-        updatedAtMs: now,
-        hasPendingWrites: !isEffectivelyOnline,
-      };
+      const ownCustomer = cloudCustomers.find((c) => c.id === clean.customerId);
+      if (ownCustomer && (isAdmin || ownCustomer.ownerId === uid)) {
+        const path = `followups/${id}`;
+        await executeFirestoreWrite(OperationType.CREATE, path, async () => {
+          const batch = writeBatch(db);
+          batch.set(doc(db, 'followups', id), {
+            ownerId: uid,
+            ...clean,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          batch.update(doc(db, 'customers', clean.customerId), {
+            nextFollowupDate: clean.dueDate,
+            updatedAt: serverTimestamp(),
+          });
+          await batch.commit();
+        });
+      }
+
+      return newRec;
     },
-    [uid, updateLocal, executeFirestoreWrite, isEffectivelyOnline]
+    [
+      uid,
+      isAdmin,
+      hasActiveTeam,
+      activeTeamCode,
+      activeAgentName,
+      isEffectivelyOnline,
+      rawMergedCustomers,
+      cloudCustomers,
+      updateLocal,
+      upsertFollowupInTeamCache,
+      upsertCustomerInTeamCache,
+      executeFirestoreWrite,
+    ]
   );
 
   const completeFollowup = useCallback(
-    async (id: string, status: Extract<FollowupStatus, 'completed' | 'cancelled'>, outcomeNote: string): Promise<void> => {
+    async (
+      id: string,
+      status: Extract<FollowupStatus, 'completed' | 'cancelled'>,
+      outcomeNote: string
+    ): Promise<void> => {
       const cleanNote = outcomeNote.trim().slice(0, 800);
+      const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+      const existing = rawMergedFollowups.find((f) => f.id === id);
+
+      if (hasActiveTeam && existing && existing.status === 'pending') {
+        upsertFollowupInTeamCache({
+          ...existing,
+          status,
+          outcomeNote: cleanNote,
+          updatedAtMs: now,
+          updatedAt: nowIso,
+          teamCode: activeTeamCode,
+        });
+      }
+
       if (!uid) {
         updateLocal((prev) => ({
           ...prev,
           followups: prev.followups.map((f) =>
             f.id === id && f.status === 'pending'
-              ? { ...f, status, outcomeNote: cleanNote, updatedAtMs: Date.now() }
+              ? { ...f, status, outcomeNote: cleanNote, updatedAtMs: now, updatedAt: nowIso }
               : f
           ),
         }));
         return;
       }
-      const path = `followups/${id}`;
-      await executeFirestoreWrite(OperationType.UPDATE, path, () =>
-        updateDoc(doc(db, 'followups', id), {
-          status,
-          outcomeNote: cleanNote,
-          updatedAt: serverTimestamp(),
-        })
-      );
+
+      const ownCloudDoc = cloudFollowups.find((f) => f.id === id);
+      if (ownCloudDoc && (isAdmin || ownCloudDoc.ownerId === uid)) {
+        const path = `followups/${id}`;
+        await executeFirestoreWrite(OperationType.UPDATE, path, () =>
+          updateDoc(doc(db, 'followups', id), {
+            status,
+            outcomeNote: cleanNote,
+            updatedAt: serverTimestamp(),
+          })
+        );
+      }
     },
-    [uid, updateLocal, executeFirestoreWrite]
+    [
+      uid,
+      isAdmin,
+      hasActiveTeam,
+      activeTeamCode,
+      rawMergedFollowups,
+      cloudFollowups,
+      updateLocal,
+      upsertFollowupInTeamCache,
+      executeFirestoreWrite,
+    ]
   );
 
   const rescheduleFollowup = useCallback(
     async (id: string, dueDate: string): Promise<void> => {
       const cleanDate = dueDate.trim().slice(0, 20);
+      const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+      const existing = rawMergedFollowups.find((f) => f.id === id);
+
+      if (hasActiveTeam && existing && existing.status === 'pending') {
+        upsertFollowupInTeamCache({
+          ...existing,
+          dueDate: cleanDate,
+          updatedAtMs: now,
+          updatedAt: nowIso,
+          teamCode: activeTeamCode,
+        });
+      }
+
       if (!uid) {
         updateLocal((prev) => ({
           ...prev,
           followups: prev.followups.map((f) =>
             f.id === id && f.status === 'pending'
-              ? { ...f, dueDate: cleanDate, updatedAtMs: Date.now() }
+              ? { ...f, dueDate: cleanDate, updatedAtMs: now, updatedAt: nowIso }
               : f
           ),
         }));
         return;
       }
-      const path = `followups/${id}`;
-      await executeFirestoreWrite(OperationType.UPDATE, path, () =>
-        updateDoc(doc(db, 'followups', id), {
-          dueDate: cleanDate,
-          updatedAt: serverTimestamp(),
-        })
-      );
+
+      const ownCloudDoc = cloudFollowups.find((f) => f.id === id);
+      if (ownCloudDoc && (isAdmin || ownCloudDoc.ownerId === uid)) {
+        const path = `followups/${id}`;
+        await executeFirestoreWrite(OperationType.UPDATE, path, () =>
+          updateDoc(doc(db, 'followups', id), {
+            dueDate: cleanDate,
+            updatedAt: serverTimestamp(),
+          })
+        );
+      }
     },
-    [uid, updateLocal, executeFirestoreWrite]
+    [
+      uid,
+      isAdmin,
+      hasActiveTeam,
+      activeTeamCode,
+      rawMergedFollowups,
+      cloudFollowups,
+      updateLocal,
+      upsertFollowupInTeamCache,
+      executeFirestoreWrite,
+    ]
   );
 
   const deleteFollowup = useCallback(
     async (id: string): Promise<void> => {
+      const now = Date.now();
+      const nowIso = new Date(now).toISOString();
+      const existing = rawMergedFollowups.find((f) => f.id === id);
+
+      if (hasActiveTeam && existing) {
+        upsertFollowupInTeamCache({
+          ...existing,
+          teamCode: activeTeamCode,
+          isDeleted: true,
+          updatedAtMs: now,
+          updatedAt: nowIso,
+        });
+      }
+
       if (!uid) {
         updateLocal((prev) => ({
           ...prev,
-          followups: prev.followups.filter((f) => f.id !== id),
+          followups: prev.followups.map((f) =>
+            f.id === id ? { ...f, isDeleted: true, updatedAtMs: now, updatedAt: nowIso } : f
+          ),
         }));
         return;
       }
-      const path = `followups/${id}`;
-      await executeFirestoreWrite(OperationType.DELETE, path, () =>
-        deleteDoc(doc(db, 'followups', id))
-      );
+
+      const ownCloudDoc = cloudFollowups.find((f) => f.id === id);
+      if (ownCloudDoc && (isAdmin || ownCloudDoc.ownerId === uid)) {
+        const path = `followups/${id}`;
+        await executeFirestoreWrite(OperationType.DELETE, path, () =>
+          deleteDoc(doc(db, 'followups', id))
+        );
+      }
     },
-    [uid, updateLocal, executeFirestoreWrite]
+    [
+      uid,
+      isAdmin,
+      hasActiveTeam,
+      activeTeamCode,
+      rawMergedFollowups,
+      cloudFollowups,
+      updateLocal,
+      upsertFollowupInTeamCache,
+      executeFirestoreWrite,
+    ]
   );
 
   // Explicit user-triggered sample data loader (never called automatically on mount)
@@ -1064,6 +1640,7 @@ export function useCrmStore() {
 
     if (!uid) {
       const now = Date.now();
+      const nowIso = new Date(now).toISOString();
       const newTeamMembers: TeamMember[] = sample.teamMembers.map((m) => {
         const id = generateSafeDocId('member');
         const clean = sanitizeTeamMemberInput(m.data);
@@ -1091,6 +1668,10 @@ export function useCrmStore() {
           }),
           createdAtMs: now,
           updatedAtMs: now,
+          updatedAt: nowIso,
+          teamCode: hasActiveTeam ? activeTeamCode : undefined,
+          createdBy: recMember?.name || activeAgentName || undefined,
+          isDeleted: false,
           isLocalOnly: true,
         };
       });
@@ -1104,6 +1685,10 @@ export function useCrmStore() {
           ...clean,
           createdAtMs: now,
           updatedAtMs: now,
+          updatedAt: nowIso,
+          teamCode: hasActiveTeam ? activeTeamCode : undefined,
+          createdBy: activeAgentName || undefined,
+          isDeleted: false,
           isLocalOnly: true,
         };
       });
@@ -1122,6 +1707,10 @@ export function useCrmStore() {
           }),
           createdAtMs: now,
           updatedAtMs: now,
+          updatedAt: nowIso,
+          teamCode: hasActiveTeam ? activeTeamCode : undefined,
+          createdBy: activeAgentName || undefined,
+          isDeleted: false,
           isLocalOnly: true,
         };
       });
@@ -1234,6 +1823,7 @@ export function useCrmStore() {
         }
       }
       for (const p of localStore.properties) {
+        if (p.isDeleted) continue;
         const id = p.id;
         validPropertyIds.add(id);
         const sanitizedProp = sanitizePropertyInput(p);
@@ -1247,6 +1837,7 @@ export function useCrmStore() {
         });
       }
       for (const c of localStore.customers) {
+        if (c.isDeleted) continue;
         const id = c.id;
         validCustomerIds.add(id);
         batch.set(doc(db, 'customers', id), {
@@ -1257,7 +1848,7 @@ export function useCrmStore() {
         });
       }
       for (const f of localStore.followups) {
-        if (!validCustomerIds.has(f.customerId)) continue;
+        if (f.isDeleted || !validCustomerIds.has(f.customerId)) continue;
         batch.set(doc(db, 'followups', f.id), {
           ownerId: uid,
           ...sanitizeFollowupInput({
@@ -1286,6 +1877,240 @@ export function useCrmStore() {
       setIsSyncingLocal(false);
     }
   }, [uid, isAdmin, localDraftCount, localStore, updateLocal]);
+
+  // --- Team Cloud Sync & Encrypted Offline Backup ---
+  const updateTeamSyncSettings = useCallback((next: TeamSyncSettings): TeamSyncSettings => {
+    const saved = saveTeamSyncSettings(next);
+    setTeamSettings(saved);
+    setTeamSyncError(null);
+    setTeamSyncErrorCode(null);
+    return saved;
+  }, []);
+
+  const syncTeamNow = useCallback(
+    async (overrideSettings?: TeamSyncSettings): Promise<TeamSyncSummary | null> => {
+      const targetSettings = overrideSettings ? saveTeamSyncSettings(overrideSettings) : teamSettings;
+      if (overrideSettings) {
+        setTeamSettings(targetSettings);
+      }
+
+      if (!isEffectivelyOnline) {
+        setTeamSyncErrorCode('OFFLINE');
+        setTeamSyncError(null);
+        return null;
+      }
+
+      setTeamSyncState('syncing');
+      setTeamSyncError(null);
+      setTeamSyncErrorCode(null);
+
+      try {
+        const code = normalizeTeamCode(targetSettings.teamCode);
+        const bucket = teamCache[code];
+        const baseClients = (isCloudMode ? cloudCustomers : localStore.customers).filter(
+          (c) => !c.teamCode || normalizeTeamCode(c.teamCode) === code
+        );
+        const baseProps = (isCloudMode ? cloudProperties : localStore.properties).filter(
+          (p) => !p.teamCode || normalizeTeamCode(p.teamCode) === code
+        );
+        const baseFollowups = (isCloudMode ? cloudFollowups : localStore.followups).filter(
+          (f) => !f.teamCode || normalizeTeamCode(f.teamCode) === code
+        );
+
+        const localClientsForSync = bucket
+          ? mergeRecordsByTimestamp(baseClients, bucket.customers).merged
+          : baseClients;
+        const localPropsForSync = bucket
+          ? mergeRecordsByTimestamp(baseProps, bucket.properties).merged
+          : baseProps;
+        const localFollowupsForSync = bucket
+          ? mergeRecordsByTimestamp(baseFollowups, bucket.followups).merged
+          : baseFollowups;
+
+        const result = await syncTeamData({
+          settings: targetSettings,
+          isOnline: isEffectivelyOnline,
+          localCustomers: localClientsForSync,
+          localProperties: localPropsForSync,
+          localFollowups: localFollowupsForSync,
+        });
+
+        updateTeamCacheBucket(code, () => ({
+          customers: result.mergedCustomers,
+          properties: result.mergedProperties,
+          followups: result.mergedFollowups,
+        }));
+
+        if (!uid) {
+          updateLocal((prev) => ({
+            ...prev,
+            customers: mergeRecordsByTimestamp(prev.customers, result.mergedCustomers).merged,
+            properties: mergeRecordsByTimestamp(prev.properties, result.mergedProperties).merged,
+            followups: mergeRecordsByTimestamp(prev.followups, result.mergedFollowups).merged.sort(
+              (a, b) => a.dueDate.localeCompare(b.dueDate)
+            ),
+          }));
+        }
+
+        setLastTeamSyncAt(result.summary.syncedAt);
+        setLastTeamSyncSummary(result.summary);
+        saveTeamSyncMeta({
+          lastSyncedAt: result.summary.syncedAt,
+          lastSummary: result.summary,
+        });
+        setTeamSyncState('synced');
+        return result.summary;
+      } catch (err) {
+        const code = err instanceof TeamSyncError ? err.code : 'SYNC_FAILED';
+        const msg = err instanceof Error ? err.message : 'Team sync failed.';
+        setTeamSyncState('error');
+        setTeamSyncErrorCode(code);
+        setTeamSyncError(msg);
+        return null;
+      }
+    },
+    [
+      teamSettings,
+      isEffectivelyOnline,
+      teamCache,
+      isCloudMode,
+      cloudCustomers,
+      cloudProperties,
+      cloudFollowups,
+      localStore.customers,
+      localStore.properties,
+      localStore.followups,
+      uid,
+      updateTeamCacheBucket,
+      updateLocal,
+    ]
+  );
+
+  const exportEncryptedBackup = useCallback(
+    async (teamCodeOverride?: string, teamPinOverride?: string): Promise<string> => {
+      const code = normalizeTeamCode(teamCodeOverride ?? teamSettings.teamCode);
+      const pin = teamPinOverride ?? teamSettings.teamPin;
+      const sourceCustomers =
+        code === activeTeamCode
+          ? rawMergedCustomers
+          : (teamCache[code]?.customers ?? rawMergedCustomers);
+      const sourceProperties =
+        code === activeTeamCode
+          ? rawMergedProperties
+          : (teamCache[code]?.properties ?? rawMergedProperties);
+      const sourceFollowups =
+        code === activeTeamCode
+          ? rawMergedFollowups
+          : (teamCache[code]?.followups ?? rawMergedFollowups);
+
+      const { filename, jsonContent } = await createEncryptedTeamBackupPayload({
+        teamCode: code,
+        teamPin: pin,
+        customers: sourceCustomers,
+        properties: sourceProperties,
+        followups: sourceFollowups,
+      });
+      triggerFileDownload(jsonContent, filename);
+      return filename;
+    },
+    [
+      teamSettings.teamCode,
+      teamSettings.teamPin,
+      activeTeamCode,
+      rawMergedCustomers,
+      rawMergedProperties,
+      rawMergedFollowups,
+      teamCache,
+    ]
+  );
+
+  const importEncryptedBackup = useCallback(
+    async (
+      fileText: string,
+      teamCodeInput: string,
+      teamPinInput: string
+    ): Promise<EncryptedBackupImportStats> => {
+      const cleanCode = normalizeTeamCode(teamCodeInput);
+      const existingBucket = teamCache[cleanCode];
+      const baseClients =
+        cleanCode === activeTeamCode
+          ? rawMergedCustomers
+          : existingBucket?.customers ?? localStore.customers;
+      const baseProps =
+        cleanCode === activeTeamCode
+          ? rawMergedProperties
+          : existingBucket?.properties ?? localStore.properties;
+      const baseFollowups =
+        cleanCode === activeTeamCode
+          ? rawMergedFollowups
+          : existingBucket?.followups ?? localStore.followups;
+
+      const result = await importEncryptedTeamBackup({
+        fileText,
+        teamCode: cleanCode,
+        teamPin: teamPinInput,
+        existingCustomers: baseClients,
+        existingProperties: baseProps,
+        existingFollowups: baseFollowups,
+      });
+
+      updateTeamCacheBucket(cleanCode, () => ({
+        customers: result.mergedCustomers,
+        properties: result.mergedProperties,
+        followups: result.mergedFollowups,
+      }));
+
+      if (!uid) {
+        updateLocal((prev) => ({
+          ...prev,
+          customers: mergeRecordsByTimestamp(prev.customers, result.mergedCustomers).merged,
+          properties: mergeRecordsByTimestamp(prev.properties, result.mergedProperties).merged,
+          followups: mergeRecordsByTimestamp(prev.followups, result.mergedFollowups).merged.sort(
+            (a, b) => a.dueDate.localeCompare(b.dueDate)
+          ),
+        }));
+      }
+
+      // Ensure active workspace points to the imported Team Code if none was configured yet
+      if (!hasActiveTeam) {
+        const nextSettings = saveTeamSyncSettings({
+          ...teamSettings,
+          teamCode: cleanCode,
+          teamPin: teamPinInput.trim(),
+        });
+        setTeamSettings(nextSettings);
+      }
+
+      return result.stats;
+    },
+    [
+      teamCache,
+      activeTeamCode,
+      rawMergedCustomers,
+      rawMergedProperties,
+      rawMergedFollowups,
+      localStore.customers,
+      localStore.properties,
+      localStore.followups,
+      uid,
+      hasActiveTeam,
+      teamSettings,
+      updateTeamCacheBucket,
+      updateLocal,
+    ]
+  );
+
+  const signInCustomTeamFirebase = useCallback(async () => {
+    setTeamSyncError(null);
+    setTeamSyncErrorCode(null);
+    const u = await signInCustomFirebaseGoogle(teamSettings);
+    setCustomFirebaseUser(u);
+  }, [teamSettings]);
+
+  const signOutCustomTeamFirebase = useCallback(async () => {
+    await signOutCustomFirebase(teamSettings);
+    setCustomFirebaseUser(null);
+  }, [teamSettings]);
 
   const toggleOfflineSimulation = useCallback(async () => {
     const nextSimulatedOffline = !simulatedOffline;
@@ -1581,5 +2406,22 @@ export function useCrmStore() {
     toggleOfflineSimulation,
     handleSignIn,
     handleSignOut,
+    // Team Sync & Encrypted Offline Backup
+    teamSettings,
+    activeTeamCode,
+    hasActiveTeam,
+    teamSyncStatus: effectiveTeamSyncStatus,
+    teamSyncError,
+    teamSyncErrorCode,
+    lastTeamSyncAt,
+    lastTeamSyncSummary,
+    customFirebaseUser,
+    updateTeamSyncSettings,
+    syncTeamNow,
+    exportEncryptedBackup,
+    importEncryptedBackup,
+    signInCustomTeamFirebase,
+    signOutCustomTeamFirebase,
+    getRecordUpdatedMs,
   };
 }

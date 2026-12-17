@@ -7,7 +7,7 @@
 export interface SecurityTestCase {
   id: number;
   name: string;
-  collection: 'users' | 'customers' | 'properties' | 'followups';
+  collection: 'users' | 'customers' | 'properties' | 'followups' | 'teams';
   operation: 'get' | 'list' | 'create' | 'update' | 'delete';
   expected: 'PERMISSION_DENIED';
   payload: Record<string, unknown>;
@@ -109,5 +109,13 @@ export const DIRTY_DOZEN_TESTS: SecurityTestCase[] = [
     operation: 'create',
     expected: 'PERMISSION_DENIED',
     payload: { createdAt: '1999-01-01T00:00:00Z' },
+  },
+  {
+    id: 13,
+    name: 'Cross-Team Read / Wrong Team PIN Verifier',
+    collection: 'teams',
+    operation: 'list',
+    expected: 'PERMISSION_DENIED',
+    payload: { teamCode: 'STM-OTHER-TEAM', pinVerifier: 'wrong_hash' },
   },
 ];

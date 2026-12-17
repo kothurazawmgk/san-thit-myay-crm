@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   Building2,
   CalendarClock,
   Check,
+  CheckCircle2,
   Cloud,
   CloudOff,
   HelpCircle,
@@ -15,6 +17,7 @@ import {
   Moon,
   Pencil,
   Plus,
+  RefreshCw,
   ShieldCheck,
   Sun,
   Users,
@@ -411,6 +414,10 @@ function CrmWorkspace() {
             <div className="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-200">
               {!store.isEffectivelyOnline ? (
                 <WifiOff className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
+              ) : store.teamSyncStatus === 'syncing' ? (
+                <RefreshCw className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 animate-spin shrink-0" />
+              ) : store.hasActiveTeam && store.teamSyncStatus === 'synced' ? (
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
               ) : store.isCloudMode ? (
                 <Cloud className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
               ) : (
@@ -419,6 +426,12 @@ function CrmWorkspace() {
               <span className="truncate">
                 {!store.isEffectivelyOnline
                   ? t.offlineStatus
+                  : store.hasActiveTeam
+                  ? store.teamSyncStatus === 'syncing'
+                    ? 'Syncing...'
+                    : store.teamSyncStatus === 'synced'
+                    ? `Synced (${store.activeTeamCode})`
+                    : `Team: ${store.activeTeamCode}`
                   : store.isCloudMode
                   ? store.pendingCloudWrites > 0
                     ? `${t.syncPending} (${store.pendingCloudWrites})`
@@ -426,9 +439,13 @@ function CrmWorkspace() {
                   : t.syncOfflineLocal}
               </span>
             </div>
-            {store.user && (
+            {(store.lastTeamSyncAt || store.user) && (
               <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                {store.user.email || store.user.displayName}
+                {store.lastTeamSyncAt
+                  ? `${lang === 'my' ? 'နောက်ဆုံး Sync' : 'Last synced'}: ${new Date(
+                      store.lastTeamSyncAt
+                    ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                  : store.user?.email || store.user?.displayName}
               </p>
             )}
           </button>
@@ -572,6 +589,10 @@ function CrmWorkspace() {
                 <div className="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-200">
                   {!store.isEffectivelyOnline ? (
                     <WifiOff className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
+                  ) : store.teamSyncStatus === 'syncing' ? (
+                    <RefreshCw className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 animate-spin shrink-0" />
+                  ) : store.hasActiveTeam && store.teamSyncStatus === 'synced' ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
                   ) : store.isCloudMode ? (
                     <Cloud className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
                   ) : (
@@ -580,6 +601,12 @@ function CrmWorkspace() {
                   <span className="truncate">
                     {!store.isEffectivelyOnline
                       ? t.offlineStatus
+                      : store.hasActiveTeam
+                      ? store.teamSyncStatus === 'syncing'
+                        ? 'Syncing...'
+                        : store.teamSyncStatus === 'synced'
+                        ? `Synced (${store.activeTeamCode})`
+                        : `Team: ${store.activeTeamCode}`
                       : store.isCloudMode
                       ? store.pendingCloudWrites > 0
                         ? `${t.syncPending} (${store.pendingCloudWrites})`
@@ -587,9 +614,13 @@ function CrmWorkspace() {
                       : t.syncOfflineLocal}
                   </span>
                 </div>
-                {store.user && (
+                {(store.lastTeamSyncAt || store.user) && (
                   <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                    {store.user.email || store.user.displayName}
+                    {store.lastTeamSyncAt
+                      ? `${lang === 'my' ? 'နောက်ဆုံး Sync' : 'Last synced'}: ${new Date(
+                          store.lastTeamSyncAt
+                        ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                      : store.user?.email || store.user?.displayName}
                   </p>
                 )}
               </button>
@@ -726,7 +757,79 @@ function CrmWorkspace() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {/* Top Bar Sync Now + Status Indicator */}
+              {(() => {
+                const lastTimeLabel = store.lastTeamSyncAt
+                  ? new Date(store.lastTeamSyncAt).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : null;
+                const handleHeaderSyncClick = async () => {
+                  if (!store.hasActiveTeam || !store.isEffectivelyOnline) {
+                    setActiveTab('sync');
+                    return;
+                  }
+                  if (!store.teamSettings.customFirebaseEnabled && !store.user) {
+                    setActiveTab('sync');
+                    return;
+                  }
+                  const result = await store.syncTeamNow();
+                  if (!result) {
+                    setActiveTab('sync');
+                  }
+                };
+                const syncChipCls = !store.isEffectivelyOnline
+                  ? 'border-amber-200 dark:border-amber-800/80 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                  : store.teamSyncStatus === 'error'
+                  ? 'border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                  : store.teamSyncStatus === 'synced' && store.hasActiveTeam
+                  ? 'border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700';
+
+                return (
+                  <button
+                    type="button"
+                    onClick={() => void handleHeaderSyncClick()}
+                    disabled={store.teamSyncStatus === 'syncing'}
+                    title={
+                      lastTimeLabel
+                        ? `Last synced: ${lastTimeLabel}${store.hasActiveTeam ? ` (${store.activeTeamCode})` : ''}`
+                        : store.hasActiveTeam
+                        ? `Team: ${store.activeTeamCode}`
+                        : lang === 'my'
+                        ? 'Team Sync ချိတ်ဆက်ရန်'
+                        : 'Configure Team Sync'
+                    }
+                    className={`inline-flex items-center justify-center gap-1.5 h-9 sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 ${syncChipCls}`}
+                  >
+                    {!store.isEffectivelyOnline ? (
+                      <WifiOff className="w-3.5 h-3.5 shrink-0" />
+                    ) : store.teamSyncStatus === 'syncing' ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    ) : store.teamSyncStatus === 'error' ? (
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    ) : store.teamSyncStatus === 'synced' && store.hasActiveTeam ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <RefreshCw className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {!store.isEffectivelyOnline
+                        ? 'Offline'
+                        : store.teamSyncStatus === 'syncing'
+                        ? 'Syncing...'
+                        : store.teamSyncStatus === 'synced' && store.hasActiveTeam
+                        ? lastTimeLabel
+                          ? `Synced · ${lastTimeLabel}`
+                          : 'Synced'
+                        : 'Sync Now'}
+                    </span>
+                  </button>
+                );
+              })()}
+
               <button
                 type="button"
                 onClick={() => setGuideOpen(true)}
@@ -966,6 +1069,21 @@ function CrmWorkspace() {
               customers={store.customers}
               properties={store.properties}
               followups={store.followups}
+              teamSettings={store.teamSettings}
+              activeTeamCode={store.activeTeamCode}
+              hasActiveTeam={store.hasActiveTeam}
+              teamSyncStatus={store.teamSyncStatus}
+              teamSyncError={store.teamSyncError}
+              teamSyncErrorCode={store.teamSyncErrorCode}
+              lastTeamSyncAt={store.lastTeamSyncAt}
+              lastTeamSyncSummary={store.lastTeamSyncSummary}
+              customFirebaseUser={store.customFirebaseUser}
+              onUpdateTeamSettings={store.updateTeamSyncSettings}
+              onSyncTeamNow={store.syncTeamNow}
+              onExportEncryptedBackup={store.exportEncryptedBackup}
+              onImportEncryptedBackup={store.importEncryptedBackup}
+              onSignInCustomFirebase={store.signInCustomTeamFirebase}
+              onSignOutCustomFirebase={store.signOutCustomTeamFirebase}
               onSignIn={store.handleSignIn}
               onSignOut={store.handleSignOut}
               onSyncLocalToCloud={store.syncLocalToCloud}

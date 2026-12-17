@@ -78,6 +78,10 @@ export interface Customer {
   notes: string;
   createdAtMs: number;
   updatedAtMs: number;
+  updatedAt?: string; // ISO-8601 timestamp for offline-first & team sync conflict resolution
+  teamCode?: string;
+  createdBy?: string;
+  isDeleted?: boolean;
   hasPendingWrites?: boolean;
   isLocalOnly?: boolean;
 }
@@ -111,6 +115,10 @@ export interface Property {
   photoCount: number;
   createdAtMs: number;
   updatedAtMs: number;
+  updatedAt?: string; // ISO-8601 timestamp for offline-first & team sync conflict resolution
+  teamCode?: string;
+  createdBy?: string;
+  isDeleted?: boolean;
   hasPendingWrites?: boolean;
   isLocalOnly?: boolean;
 }
@@ -128,18 +136,40 @@ export interface Followup {
   outcomeNote: string;
   createdAtMs: number;
   updatedAtMs: number;
+  updatedAt?: string; // ISO-8601 timestamp for offline-first & team sync conflict resolution
+  teamCode?: string;
+  createdBy?: string;
+  isDeleted?: boolean;
   hasPendingWrites?: boolean;
   isLocalOnly?: boolean;
 }
 
 export type CustomerInput = Omit<
   Customer,
-  'id' | 'ownerId' | 'createdAtMs' | 'updatedAtMs' | 'hasPendingWrites' | 'isLocalOnly'
+  | 'id'
+  | 'ownerId'
+  | 'createdAtMs'
+  | 'updatedAtMs'
+  | 'updatedAt'
+  | 'teamCode'
+  | 'createdBy'
+  | 'isDeleted'
+  | 'hasPendingWrites'
+  | 'isLocalOnly'
 >;
 
 export type PropertyInput = Omit<
   Property,
-  'id' | 'ownerId' | 'createdAtMs' | 'updatedAtMs' | 'hasPendingWrites' | 'isLocalOnly'
+  | 'id'
+  | 'ownerId'
+  | 'createdAtMs'
+  | 'updatedAtMs'
+  | 'updatedAt'
+  | 'teamCode'
+  | 'createdBy'
+  | 'isDeleted'
+  | 'hasPendingWrites'
+  | 'isLocalOnly'
 >;
 
 export interface TeamMember {
@@ -182,5 +212,57 @@ export type TeamMemberInput = Omit<
 
 export type FollowupInput = Omit<
   Followup,
-  'id' | 'ownerId' | 'createdAtMs' | 'updatedAtMs' | 'hasPendingWrites' | 'isLocalOnly'
+  | 'id'
+  | 'ownerId'
+  | 'createdAtMs'
+  | 'updatedAtMs'
+  | 'updatedAt'
+  | 'teamCode'
+  | 'createdBy'
+  | 'isDeleted'
+  | 'hasPendingWrites'
+  | 'isLocalOnly'
 >;
+
+export interface FirebaseCustomConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  storageBucket: string;
+  messagingSenderId: string;
+  appId: string;
+}
+
+export interface TeamSyncSettings {
+  teamCode: string;
+  teamPin: string;
+  agentName: string;
+  customFirebaseEnabled: boolean;
+  customFirebaseConfig: FirebaseCustomConfig;
+}
+
+export type TeamSyncStatus = 'offline' | 'idle' | 'syncing' | 'synced' | 'error';
+
+export interface TeamSyncSummary {
+  teamCode: string;
+  pushedListings: number;
+  pulledListings: number;
+  pushedClients: number;
+  pulledClients: number;
+  pushedFollowups: number;
+  pulledFollowups: number;
+  syncedAt: string;
+}
+
+export interface EncryptedBackupImportStats {
+  teamCode: string;
+  addedClients: number;
+  updatedClients: number;
+  skippedNewerClients: number;
+  addedListings: number;
+  updatedListings: number;
+  skippedNewerListings: number;
+  addedFollowups: number;
+  updatedFollowups: number;
+  skippedNewerFollowups: number;
+}
