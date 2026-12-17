@@ -11,6 +11,7 @@ import {
   Lock,
   Moon,
   RotateCcw,
+  Send,
   ShieldCheck,
   Sun,
   X,
@@ -44,6 +45,7 @@ interface ActivationScreenProps {
 }
 
 const CONTACT_PHONE = '09759320448';
+const TELEGRAM_URL = 'https://t.me/kothuramgk';
 const CONSECUTIVE_TAP_WINDOW_MS = 2500;
 const REQUIRED_TAPS = 5;
 
@@ -120,13 +122,37 @@ export const ActivationScreen: React.FC<ActivationScreenProps> = ({
     tapStateRef.current = { count: nextCount, lastTapAt: now };
   };
 
-  const handleCopyDeviceId = async () => {
+  const copyTextWithFallback = async (value: string): Promise<boolean> => {
     try {
-      await navigator.clipboard.writeText(deviceId);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(value);
+        return true;
+      }
+    } catch {
+      // Fallback below
+    }
+    try {
+      const el = document.createElement('textarea');
+      el.value = value;
+      el.setAttribute('readonly', '');
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.select();
+      el.setSelectionRange(0, el.value.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(el);
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleCopyDeviceId = async () => {
+    const ok = await copyTextWithFallback(deviceId);
+    if (ok) {
       setCopiedDeviceId(true);
       window.setTimeout(() => setCopiedDeviceId(false), 2000);
-    } catch {
-      // Clipboard unavailable in restricted context
     }
   };
 
@@ -199,12 +225,10 @@ export const ActivationScreen: React.FC<ActivationScreenProps> = ({
 
   const handleCopyGeneratedKey = async () => {
     if (!generatedKey) return;
-    try {
-      await navigator.clipboard.writeText(generatedKey);
+    const ok = await copyTextWithFallback(generatedKey);
+    if (ok) {
       setCopiedGeneratedKey(true);
       window.setTimeout(() => setCopiedGeneratedKey(false), 2000);
-    } catch {
-      // ignore
     }
   };
 
@@ -404,14 +428,25 @@ export const ActivationScreen: React.FC<ActivationScreenProps> = ({
           </form>
 
           {/* Support Contact Footer */}
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 text-xs text-slate-500 dark:text-slate-400">
             <span>{t.licenseContactSupport}</span>
-            <a
-              href={`tel:${CONTACT_PHONE}`}
-              className="font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 hover:underline"
-            >
-              {CONTACT_PHONE}
-            </a>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <a
+                href={TELEGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/70 text-sky-700 dark:text-sky-300 font-semibold hover:bg-sky-100 dark:hover:bg-sky-900/60 transition-colors"
+              >
+                <Send className="w-3.5 h-3.5 shrink-0" />
+                <span>Telegram</span>
+              </a>
+              <a
+                href={`tel:${CONTACT_PHONE}`}
+                className="font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 hover:underline"
+              >
+                {CONTACT_PHONE}
+              </a>
+            </div>
           </div>
         </section>
       </main>

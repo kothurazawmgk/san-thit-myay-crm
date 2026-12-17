@@ -1,24 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Building2,
-  Check,
   ChevronDown,
-  Copy,
   Database,
-  ExternalLink,
   HelpCircle,
   KeyRound,
-  Mail,
-  Phone,
   Search,
-  Send,
   Sparkles,
   Users,
   X,
 } from 'lucide-react';
 import {
-  SUPPORT_INFO,
   USER_GUIDE_SECTIONS,
   type GuideIconKey,
   type GuideSection,
@@ -43,8 +36,6 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({ open, onClose })
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({
     'getting-started': true,
   });
-  const [copiedField, setCopiedField] = useState<'phone' | 'email' | null>(null);
-  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -54,14 +45,6 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({ open, onClose })
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
 
   const filteredSections = useMemo<GuideSection[]>(() => {
     const q = search.trim().toLowerCase();
@@ -99,40 +82,6 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({ open, onClose })
       next[s.id] = nextState;
     });
     setOpenIds((prev) => ({ ...prev, ...next }));
-  };
-
-  const handleCopy = async (field: 'phone' | 'email', value: string) => {
-    let copied = false;
-    try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(value);
-        copied = true;
-      }
-    } catch {
-      // Fallback below
-    }
-    if (!copied) {
-      try {
-        const el = document.createElement('textarea');
-        el.value = value;
-        el.setAttribute('readonly', '');
-        el.style.position = 'fixed';
-        el.style.opacity = '0';
-        document.body.appendChild(el);
-        el.select();
-        copied = document.execCommand('copy');
-        document.body.removeChild(el);
-      } catch {
-        copied = false;
-      }
-    }
-    if (copied) {
-      setCopiedField(field);
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = window.setTimeout(() => setCopiedField(null), 2000);
-    }
   };
 
   return (
@@ -307,137 +256,6 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({ open, onClose })
             </div>
           )}
 
-          {/* Developer & Support Footer Card */}
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
-            <div className="space-y-1">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 font-display">
-                ဆက်သွယ်ရန် / နည်းပညာအကူအညီရယူရန် (Developer & Support)
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Developed by:{' '}
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
-                  {SUPPORT_INFO.developer}
-                </span>
-              </p>
-            </div>
-
-            <div className="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
-              {/* Telegram */}
-              <div className="py-3 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Send className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Telegram</p>
-                    <a
-                      href={SUPPORT_INFO.telegramUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs sm:text-sm font-semibold text-sky-700 dark:text-sky-400 hover:underline inline-flex items-center gap-1 break-all"
-                    >
-                      <span>{SUPPORT_INFO.telegramUrl}</span>
-                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                    </a>
-                  </div>
-                </div>
-
-                <a
-                  href={SUPPORT_INFO.telegramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Telegram ဖွင့်ရန်</span>
-                </a>
-              </div>
-
-              {/* Phone / Viber */}
-              <div className="py-3 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Phone className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Phone / Viber</p>
-                    <a
-                      href={`tel:${SUPPORT_INFO.phone}`}
-                      className="text-xs sm:text-sm font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 hover:underline"
-                    >
-                      {SUPPORT_INFO.phone}
-                    </a>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <a
-                    href={`tel:${SUPPORT_INFO.phone}`}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium transition-colors whitespace-nowrap"
-                  >
-                    <Phone className="w-3.5 h-3.5" />
-                    <span>ခေါ်ဆိုရန်</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopy('phone', SUPPORT_INFO.phone)}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
-                  >
-                    {copiedField === 'phone' ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                        <span className="text-emerald-700 dark:text-emerald-400">ကူးယူပြီးပါပြီ</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Email */}
-              <div className="pt-3 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Mail className="w-4 h-4 text-slate-600 dark:text-slate-300 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Email</p>
-                    <a
-                      href={`mailto:${SUPPORT_INFO.email}`}
-                      className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 hover:underline break-all"
-                    >
-                      {SUPPORT_INFO.email}
-                    </a>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <a
-                    href={`mailto:${SUPPORT_INFO.email}`}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-                  >
-                    <Mail className="w-3.5 h-3.5" />
-                    <span>Email ပို့ရန်</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopy('email', SUPPORT_INFO.email)}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
-                  >
-                    {copiedField === 'email' ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                        <span className="text-emerald-700 dark:text-emerald-400">ကူးယူပြီးပါပြီ</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
         </div>
 
         {/* Footer Close Row */}

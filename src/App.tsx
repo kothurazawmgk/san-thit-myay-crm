@@ -803,8 +803,7 @@ function CrmWorkspace() {
               <div className="trial-marquee-container flex-1 min-w-0 overflow-hidden">
                 <div className="trial-marquee-track items-center">
                   <span className="text-base sm:text-xl font-bold tracking-wide whitespace-nowrap tabular-nums pr-12">
-                    {t.licenseStatusTrialPrefix}: {trialDaysRemaining} {t.licenseStatusTrialSuffix} ·{' '}
-                    <span className="font-mono font-semibold text-blue-100">{deviceId}</span>
+                    {t.licenseStatusTrialPrefix}: {trialDaysRemaining} {t.licenseStatusTrialSuffix}
                     {'  ★  '}
                     {lang === 'my'
                       ? 'အမြဲတမ်း အပြည့်အဝ အသုံးပြုနိုင်ရန် လိုင်စင် (Serial Key) ဖွင့်လှစ်ပါ'
@@ -814,8 +813,7 @@ function CrmWorkspace() {
                     className="text-base sm:text-xl font-bold tracking-wide whitespace-nowrap tabular-nums pr-12"
                     aria-hidden="true"
                   >
-                    {t.licenseStatusTrialPrefix}: {trialDaysRemaining} {t.licenseStatusTrialSuffix} ·{' '}
-                    <span className="font-mono font-semibold text-blue-100">{deviceId}</span>
+                    {t.licenseStatusTrialPrefix}: {trialDaysRemaining} {t.licenseStatusTrialSuffix}
                     {'  ★  '}
                     {lang === 'my'
                       ? 'အမြဲတမ်း အပြည့်အဝ အသုံးပြုနိုင်ရန် လိုင်စင် (Serial Key) ဖွင့်လှစ်ပါ'

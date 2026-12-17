@@ -24,6 +24,8 @@ export const SUPPORT_INFO = {
   developer: 'Mobile Coder',
   telegramUrl: 'https://t.me/stmcrmapp',
   telegramHandle: '@stmcrmapp',
+  facebookUrl: 'https://www.facebook.com/mrmobilecoder',
+  youtubeUrl: 'https://www.youtube.com/@mobilecodermgk',
   phone: '09759320448',
   email: 'mobilecodermgk@gmail.com',
 } as const;
