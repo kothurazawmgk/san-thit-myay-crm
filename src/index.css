@@ -40,3 +40,30 @@
     padding-top: 0px;
   }
 }
+
+@keyframes trial-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.trial-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: trial-marquee 20s linear infinite;
+}
+
+.trial-marquee-container:hover .trial-marquee-track,
+.trial-marquee-container:focus-within .trial-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trial-marquee-track {
+    animation: none;
+  }
+}
+

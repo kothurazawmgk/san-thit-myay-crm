@@ -792,20 +792,43 @@ function CrmWorkspace() {
           </div>
         )}
 
-        {/* Trial Status Strip (non-intrusive, shown only when not yet activated) */}
+        {/* Trial Status Banner (Blue background, ~3x size, scrolling marquee) */}
         {!licenseVerified && trialDaysRemaining > 0 && (
-          <div className="bg-slate-100/80 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 min-w-0">
-              <KeyRound className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-              <span className="truncate tabular-nums">
-                {t.licenseStatusTrialPrefix}: {trialDaysRemaining} {t.licenseStatusTrialSuffix} ·{' '}
-                <span className="font-mono font-medium">{deviceId}</span>
-              </span>
+          <div className="bg-gradient-to-r from-blue-700 via-blue-600 to-blue-700 dark:from-blue-900 dark:via-blue-800 dark:to-blue-900 border-b border-blue-500/60 dark:border-blue-700 text-white px-4 sm:px-6 lg:px-8 py-5 sm:py-6 min-h-[96px] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-sm">
+            <div className="flex items-center gap-3 min-w-0 flex-1 overflow-hidden">
+              <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                <KeyRound className="w-5 h-5 text-white shrink-0" />
+              </div>
+
+              <div className="trial-marquee-container flex-1 min-w-0 overflow-hidden">
+                <div className="trial-marquee-track items-center">
+                  <span className="text-base sm:text-xl font-bold tracking-wide whitespace-nowrap tabular-nums pr-12">
+                    {t.licenseStatusTrialPrefix}: {trialDaysRemaining} {t.licenseStatusTrialSuffix} ·{' '}
+                    <span className="font-mono font-semibold text-blue-100">{deviceId}</span>
+                    {'  ★  '}
+                    {lang === 'my'
+                      ? 'အမြဲတမ်း အပြည့်အဝ အသုံးပြုနိုင်ရန် လိုင်စင် (Serial Key) ဖွင့်လှစ်ပါ'
+                      : 'Activate your Serial Key to unlock lifetime access'}
+                  </span>
+                  <span
+                    className="text-base sm:text-xl font-bold tracking-wide whitespace-nowrap tabular-nums pr-12"
+                    aria-hidden="true"
+                  >
+                    {t.licenseStatusTrialPrefix}: {trialDaysRemaining} {t.licenseStatusTrialSuffix} ·{' '}
+                    <span className="font-mono font-semibold text-blue-100">{deviceId}</span>
+                    {'  ★  '}
+                    {lang === 'my'
+                      ? 'အမြဲတမ်း အပြည့်အဝ အသုံးပြုနိုင်ရန် လိုင်စင် (Serial Key) ဖွင့်လှစ်ပါ'
+                      : 'Activate your Serial Key to unlock lifetime access'}
+                  </span>
+                </div>
+              </div>
             </div>
+
             <button
               type="button"
               onClick={() => setShowActivationScreen(true)}
-              className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[44px] px-4 sm:px-5 py-2.5 rounded-xl bg-white text-blue-700 hover:bg-blue-50 text-sm font-bold shadow-xs transition-colors whitespace-nowrap shrink-0 self-end sm:self-center cursor-pointer"
             >
               {t.licenseActivateBtn}
             </button>
