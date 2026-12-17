@@ -349,7 +349,7 @@ function CrmWorkspace() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col lg:flex-row">
+    <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col lg:flex-row">
       {/* Desktop Sidebar Navigation (248px) */}
       <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:shrink-0 lg:fixed lg:inset-y-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-30">
         <div className="px-5 h-16 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800">
@@ -653,7 +653,7 @@ function CrmWorkspace() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-[248px] flex flex-col min-h-screen">
+      <div className="flex-1 min-w-0 w-full lg:pl-[248px] flex flex-col min-h-screen overflow-x-hidden">
         {/* Top Bar (Safe-area notch clearance + spacious 56px mobile / 64px desktop bar) */}
         <header className="sticky top-0 z-20 pt-safe-mobile bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3.5 sm:px-6 lg:px-8">
           <div className="h-14 lg:h-16 flex items-center justify-between gap-2.5 sm:gap-4">
@@ -794,7 +794,7 @@ function CrmWorkspace() {
 
         {/* Trial Status Banner (Blue background, ~3x size, scrolling marquee) */}
         {!licenseVerified && trialDaysRemaining > 0 && (
-          <div className="bg-gradient-to-r from-blue-700 via-blue-600 to-blue-700 dark:from-blue-900 dark:via-blue-800 dark:to-blue-900 border-b border-blue-500/60 dark:border-blue-700 text-white px-4 sm:px-6 lg:px-8 py-5 sm:py-6 min-h-[96px] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-sm">
+          <div className="w-full max-w-full overflow-hidden bg-gradient-to-r from-blue-700 via-blue-600 to-blue-700 dark:from-blue-900 dark:via-blue-800 dark:to-blue-900 border-b border-blue-500/60 dark:border-blue-700 text-white px-4 sm:px-6 lg:px-8 py-5 sm:py-6 min-h-[96px] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-sm">
             <div className="flex items-center gap-3 min-w-0 flex-1 overflow-hidden">
               <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
                 <KeyRound className="w-5 h-5 text-white shrink-0" />
@@ -855,7 +855,7 @@ function CrmWorkspace() {
         )}
 
         {/* Active Viewport Content */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10 max-w-7xl w-full mx-auto">
+        <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10">
           {activeTab === 'overview' && (
             <OverviewView
               lang={lang}

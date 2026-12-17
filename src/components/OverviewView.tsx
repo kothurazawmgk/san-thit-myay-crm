@@ -120,11 +120,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Row 1: Uniform 4-Column KPI Strip */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 xl:gap-4">
         <button
           type="button"
           onClick={() => onNavigate('customers')}
-          className="group h-full flex flex-col justify-between text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer"
+          className="group h-full flex flex-col justify-between text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 xl:p-5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2 w-full">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
@@ -145,7 +145,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('followups')}
-          className="group h-full flex flex-col justify-between text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer"
+          className="group h-full flex flex-col justify-between text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 xl:p-5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2 w-full">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
@@ -172,7 +172,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('properties')}
-          className="group h-full flex flex-col justify-between text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer"
+          className="group h-full flex flex-col justify-between text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 xl:p-5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2 w-full">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
@@ -190,7 +190,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </p>
         </button>
 
-        <div className="h-full flex flex-col justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+        <div className="h-full flex flex-col justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 xl:p-5">
           <div className="flex items-center justify-between gap-2 w-full">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
               {t.kpiPipeline}
@@ -210,9 +210,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       </section>
 
       {/* Row 2: Balanced 2-Column Split (Follow-up Queue + Sales Pipeline Breakdown) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-6 items-stretch">
         {/* Left 7 cols: Due & Overdue Follow-up Queue */}
-        <section className="xl:col-span-7 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+        <section className="lg:col-span-7 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 min-h-[60px] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
               {t.todaysFollowups}
@@ -372,7 +372,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </section>
 
         {/* Right 5 cols: Pipeline Breakdown */}
-        <section className="xl:col-span-5 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+        <section className="lg:col-span-5 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 min-h-[60px] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
               {t.pipelineBreakdown}
@@ -414,9 +414,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       </div>
 
       {/* Row 3: Symmetric 50/50 Split (Recent Leads + Available Properties) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-6 items-stretch">
         {/* Recent Leads */}
-        <section className="xl:col-span-6 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+        <section className="lg:col-span-6 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 min-h-[60px] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
               {t.recentLeads}
@@ -488,7 +488,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </section>
 
         {/* Available Properties Snapshot */}
-        <section className="xl:col-span-6 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+        <section className="lg:col-span-6 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 min-h-[60px] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
               {t.kpiProperties}
