@@ -248,23 +248,13 @@ function CrmWorkspace() {
   };
 
   const handlePrimaryAction = () => {
-    if (activeTab === 'properties') {
-      openAddProperty();
-    } else if (activeTab === 'followups' && store.customers.length > 0) {
+    if (activeTab === 'followups' && store.customers.length > 0) {
       openAddFollowup();
-    } else if (activeTab === 'customers') {
-      openAddCustomer();
     }
   };
 
   const primaryActionLabel =
-    activeTab === 'properties'
-      ? t.addProperty
-      : activeTab === 'followups' && store.customers.length > 0
-      ? t.addFollowup
-      : activeTab === 'customers'
-      ? t.addCustomer
-      : null;
+    activeTab === 'followups' && store.customers.length > 0 ? t.addFollowup : null;
 
   const mobileCompactActionLabel = lang === 'my' ? 'အသစ်' : 'New';
 
