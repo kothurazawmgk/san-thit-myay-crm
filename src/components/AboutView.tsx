@@ -1,14 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Building2,
-  Check,
   CheckCircle2,
-  Code2,
-  Copy,
   Database,
   KeyRound,
   Lock,
-  Phone,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -24,9 +20,6 @@ interface AboutViewProps {
   onOpenActivation: () => void;
   onLockActivation?: () => void;
 }
-
-const DEVELOPER_CREDIT = 'Mobile Coder';
-const CONTACT_PHONE = '09759320448';
 
 interface RuleItem {
   icon: React.ComponentType<{ className?: string }>;
@@ -102,17 +95,6 @@ export const AboutView: React.FC<AboutViewProps> = ({
   onLockActivation,
 }) => {
   const t = COPY[lang];
-  const [copied, setCopied] = useState(false);
-
-  const handleCopyPhone = async () => {
-    try {
-      await navigator.clipboard.writeText(CONTACT_PHONE);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard API unavailable in restricted context
-    }
-  };
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -130,60 +112,6 @@ export const AboutView: React.FC<AboutViewProps> = ({
               {t.aboutSubtitle}
             </p>
           </div>
-        </div>
-
-        {/* Developer & Contact Information */}
-        <dl className="pt-5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div className="space-y-1.5">
-            <dt className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              <Code2 className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-              <span>{t.aboutDeveloperLabel}</span>
-            </dt>
-            <dd className="text-base font-bold text-slate-900 dark:text-slate-100">
-              {DEVELOPER_CREDIT}
-            </dd>
-          </div>
-
-          <div className="space-y-1.5">
-            <dt className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              <Phone className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-              <span>{t.aboutPhoneLabel}</span>
-            </dt>
-            <dd className="text-base font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-              {CONTACT_PHONE}
-            </dd>
-          </div>
-        </dl>
-
-        {/* Direct Call & Copy Actions */}
-        <div className="pt-2 flex flex-wrap items-center gap-2.5">
-          <a
-            href={`tel:${CONTACT_PHONE}`}
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-medium hover:bg-emerald-800 transition-colors"
-          >
-            <Phone className="w-4 h-4" />
-            <span>
-              {t.callNow} ({CONTACT_PHONE})
-            </span>
-          </a>
-
-          <button
-            type="button"
-            onClick={() => void handleCopyPhone()}
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            {copied ? (
-              <>
-                <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                <span className="text-emerald-700 dark:text-emerald-400">{t.aboutCopied}</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-4 h-4" />
-                <span>{t.aboutCopyPhone}</span>
-              </>
-            )}
-          </button>
         </div>
       </section>
 
