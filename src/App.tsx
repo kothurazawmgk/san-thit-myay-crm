@@ -5,6 +5,7 @@ import {
   Check,
   Cloud,
   CloudOff,
+  HelpCircle,
   Info,
   KeyRound,
   Languages,
@@ -34,6 +35,7 @@ import { PropertyModal } from './components/PropertyModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { SyncCenterView } from './components/SyncCenterView';
 import { TeamAdminView } from './components/TeamAdminView';
+import { UserGuideModal } from './components/UserGuideModal';
 import { useCrmStore } from './hooks/useCrmStore';
 import { COPY } from './lib/i18n';
 import {
@@ -88,6 +90,9 @@ function CrmWorkspace() {
 
   // Mobile slide-over navigation drawer state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // User Guide modal state
+  const [guideOpen, setGuideOpen] = useState(false);
 
   // Exit confirmation and exited state
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
@@ -386,6 +391,14 @@ function CrmWorkspace() {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+          >
+            <HelpCircle className="w-4 h-4 shrink-0" />
+            <span className="truncate">{t.navGuide}</span>
+          </button>
         </nav>
 
         {/* Sidebar Footer: Sync Summary + Theme + Language + PWA + Exit */}
@@ -537,6 +550,17 @@ function CrmWorkspace() {
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setGuideOpen(true);
+                }}
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <HelpCircle className="w-4 h-4 shrink-0" />
+                <span className="truncate">{t.navGuide}</span>
+              </button>
             </nav>
 
             <div className="p-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5 shrink-0">
@@ -703,6 +727,17 @@ function CrmWorkspace() {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setGuideOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 h-9 sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                aria-label={t.navGuide}
+                title={t.navGuide}
+              >
+                <HelpCircle className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                <span className="hidden sm:inline">{t.guideBtn}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
@@ -1035,6 +1070,8 @@ function CrmWorkspace() {
         teamMembers={store.teamMembers}
         onClose={() => setAdCopyProperty(null)}
       />
+
+      <UserGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
 
       {exitConfirmOpen && (
         <div
