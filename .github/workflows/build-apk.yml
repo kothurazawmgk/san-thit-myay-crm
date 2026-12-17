@@ -33,7 +33,7 @@ jobs:
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
-            npx cap init "San Thit Myay" "com.santhitmyay.app" --web-dir dist
+            npx cap init "Real Estate CRM" "com.realestatecrm.app" --web-dir dist
           fi
           if [ ! -d android ]; then
             npx cap add android
@@ -47,5 +47,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: san-thit-myay-apk
+          name: real-estate-crm-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
