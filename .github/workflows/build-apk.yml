@@ -29,7 +29,7 @@ jobs:
           npm install --legacy-peer-deps
           npm run build
 
-      - name: Setup Capacitor Android & Icon
+      - name: Setup Capacitor Android, Icon & Version
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
@@ -43,6 +43,9 @@ jobs:
             cp icon.png assets/icon.png
             npx @capacitor/assets generate --android
           fi
+          # Version ပြောင်းရန် (နောက်တစ်ခါ ထုတ်ရင် 2 နဲ့ "1.1" ကို တိုးပေးပါ)
+          sed -i 's/versionCode [0-9]\+/versionCode 2/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "1.1"/' android/app/build.gradle
           npx cap sync android
 
       - name: Build Debug APK
